@@ -65,8 +65,19 @@ def verify_overdue_otp(customer, otp):
 @frappe.whitelist()
 # def send_whatsapp_message(receiver_mobile_no, otp):
 def send_whatsapp_message(receiver_mobile_no, otp, customer_name=None):
+    # # url = "https://wbcapi.messagerider.com/MessageRider/SendMsg"
+    # config = frappe.get_doc("Configuration")
+    # url1 = config.url
+    # frappe.msgprint(f"Generated OTP: {url1}")
     # url = "https://wbcapi.messagerider.com/MessageRider/SendMsg"
-    url = "https://wbcapi.messagerider.com/MessageRider/SendMsg"
+
+    config = frappe.get_doc("Configuration")
+    url = config.url
+
+    if not url:
+        frappe.throw("Please configure API URL in Configuration.")
+
+    frappe.msgprint(f"API URL: {url}")
     
     # message = f" <b>{customer_name}<b>, Your verification OTP is {otp}" if customer_name else f"Your verification OTP is {otp}"
     

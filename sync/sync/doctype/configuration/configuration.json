@@ -5,8 +5,13 @@
  "engine": "InnoDB",
  "field_order": [
   "configuration_details",
+  "url",
+  "section_break_adzg",
   "payment_entry",
-  "mop_otp"
+  "column_break_kwbl",
+  "mop_otp",
+  "column_break_fawl",
+  "sales_invoice"
  ],
  "fields": [
   {
@@ -26,11 +31,34 @@
    "fieldname": "mop_otp",
    "fieldtype": "Check",
    "label": "MOP OTP"
+  },
+  {
+   "fieldname": "section_break_adzg",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_kwbl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_fawl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "sales_invoice",
+   "fieldtype": "Check",
+   "label": "Sales Invoice"
+  },
+  {
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "URL"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-10-05 11:39:13.885360",
+ "modified": "2026-11-04 18:00:26.447858",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Configuration",

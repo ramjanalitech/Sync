@@ -106,9 +106,14 @@ def send_invoice_whatsapp(docname):
         "Uploadfile": (file_name, pdf_content, "application/pdf")
     }
 
+    config = frappe.get_doc("Configuration")
+    whatsapp_url = config.url
+
+    if not whatsapp_url:
+        frappe.throw("Please configure URL in Configuration.")
+
     response = requests.post(
-        # "http://wb3api.messagerider.com/MessageRider/SendMsg",
-        "https://wbcapi.messagerider.com/MessageRider/SendMsg?=null",
+        whatsapp_url,
         data=payload,
         files=files
     )

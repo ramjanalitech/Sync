@@ -68,8 +68,20 @@ def send_whatsapp_on_payment_submit(doc, method=None):
     }
 
     # Send the WhatsApp message
+    # response = requests.post(
+    #     "https://wbcapi.messagerider.com/MessageRider/SendMsg",
+    #     data=payload,
+    #     files=files
+    # )
+
+    config = frappe.get_doc("Configuration")
+    url1 = config.url
+
+    if not url1:
+        frappe.throw("Please configure URL in Configuration.")
+
     response = requests.post(
-        "https://wbcapi.messagerider.com/MessageRider/SendMsg",
+        url1,
         data=payload,
         files=files
     )
