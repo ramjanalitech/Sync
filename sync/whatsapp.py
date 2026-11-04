@@ -36,6 +36,10 @@ def send_invoice_whatsapp_button(docname):
 
 def get_messagerider_credentials(branch_name):
     config = frappe.get_doc("Configuration")
+    # If Sales Invoice is not enabled, return None to indicate WhatsApp sending should be skipped
+    if config.sales_invoice != 1:
+        return None, None
+        
     for row in config.configuration_details:
         if row.branch == branch_name:
             return row.authtoken, row.password
