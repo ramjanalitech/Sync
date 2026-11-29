@@ -11,6 +11,7 @@
   "tehsiltown",
   "city",
   "district",
+  "assigned_zone",
   "state",
   "country",
   "warehouse"
@@ -54,12 +55,20 @@
    "fieldtype": "Link",
    "label": "Warehouse",
    "options": "Warehouse"
+  },
+  {
+   "fieldname": "assigned_zone",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_preview": 1,
+   "in_standard_filter": 1,
+   "label": "Assigned Zone"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-29 11:19:21.085779",
+ "modified": "2026-11-29 11:36:24.692996",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Pin Code",
