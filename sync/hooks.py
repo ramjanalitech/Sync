@@ -37,7 +37,8 @@ doctype_js = {
     "Stock Entry": "js/stock_entry.js",
     "Sales Invoice": "js/sales_invoice.js",
     "Payment Entry": "js/payment_entry.js",
-    "Process Statement Of Accounts": "js/process_statement_of_accounts.js"
+    "Process Statement Of Accounts": "js/process_statement_of_accounts.js",
+    "Daily Digest Setting": "js/daily_digest_setting.js"
 }
 
 scheduler_events = {

@@ -249,3 +249,21 @@ def send_daily_digest():
         "errors": errors,
         "pdf_filename": pdf_filename,
     }
+
+@frappe.whitelist()
+def send_now():
+    if not frappe.has_permission("Daily Digest Setting", "write"):
+        frappe.throw(
+            "You are not authorized to send Daily Digest.",
+            frappe.PermissionError
+        )
+
+    result = send_daily_digest()
+
+    if not result:
+        frappe.throw(
+            "Daily Digest could not be generated. "
+            "Please check Daily Digest Setting and Error Log."
+        )
+
+    return result
