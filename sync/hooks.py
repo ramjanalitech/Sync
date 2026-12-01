@@ -40,6 +40,14 @@ doctype_js = {
     "Process Statement Of Accounts": "js/process_statement_of_accounts.js"
 }
 
+scheduler_events = {
+    "cron": {
+        "0 8 * * *": [
+            "sync.daily_digest.scheduler.send_daily_digest"
+        ]
+    }
+}
+
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}

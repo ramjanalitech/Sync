@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: #333333;
+            margin: 0;
+            padding: 15px;
+        }
+
+        .header {
+            border-bottom: 2px solid #333333;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+
+        .digest-header {
+            background-color: #1b3a60;
+            color: #ffffff;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .header h2 {
+            margin: 0 0 6px 0;
+            font-size: 20px;
+        }
+
+        .header p {
+            margin: 4px 0;
+            color: #555555;
+        }
+
+        .report-section {
+            margin-bottom: 25px;
+        }
+
+        .report-section h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #eeeeee;
+            border: 1px solid #cccccc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            table-layout: auto;
+        }
+
+        th, td {
+            border: 1px solid #cccccc;
+            padding: 6px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f2f2f2;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        td {
+            overflow-wrap: anywhere;
+        }
+
+        .empty {
+            padding: 12px;
+            text-align: center;
+            color: #777777;
+        }
+
+        .error-section {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #dddddd;
+        }
+
+        .footer {
+            margin-top: 25px;
+            border-top: 1px solid #cccccc;
+            padding-top: 10px;
+            color: #777777;
+            font-size: 10px;
+        }
+
+        {% if is_pdf %}
+        body {
+            font-size: 10px;
+        }
+
+        .report-section + .report-section {
+            page-break-before: always;
+        }
+
+        table {
+            page-break-inside: auto;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        .report-section h3 {
+            page-break-after: avoid;
+        }
+        {% endif %}
+    </style>
+</head>
+
+<body>
+
+    <div class="digest-header">
+        <h2>Daily Business Digest</h2>
+
+        <p>
+            <strong>Company:</strong>
+            {{ company }}
+        </p>
+
+        <p>
+            <strong>Report Date:</strong>
+            {{ from_date }}
+        </p>
+
+        <p>
+            <strong>Period:</strong>
+            {{ from_date }} to {{ to_date }}
+        </p>
+    </div>
+    <!-- <div class="header">
+        <h2>Daily Business Digest</h2>
+    
+        <p><strong>Company:</strong> {{ company }}</p>
+    
+        <p><strong>Report Date:</strong> {{ from_date }}</p>
+    
+        <p><strong>Period:</strong> {{ from_date }} to {{ to_date }}</p>
+    </div> -->
+
+
+    {% for section in sections %}
+
+        <div class="report-section">
+
+            <h3>{{ section.title }}</h3>
+
+            {% if section.rows %}
+
+                <table>
+                    <thead>
+                        <tr>
+                            {% for column in section.columns %}
+                                <th>{{ column.label }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in section.rows %}
+                            <tr>
+                                {% for value in row %}
+                                    <td>
+                                        {{ value if value is not none else "" }}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <p>
+                    <strong>Total Records:</strong>
+                    {{ section.total_rows }}
+                </p>
+
+            {% else %}
+
+                <div class="empty">
+                    No records found for this period.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    {% endfor %}
+
+
+    {% if errors %}
+
+        <div class="error-section">
+            <strong>Reports with errors:</strong>
+
+            <ul>
+                {% for error in errors %}
+                    <li>
+                        {{ error.report_name }}:
+                        {{ error.message }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+    {% endif %}
+
+
+    <div class="footer">
+        This is an automatically generated ERPNext Daily Business Digest.
+        Please do not reply to this email.
+    </div>
+
+</body>
+</html>
