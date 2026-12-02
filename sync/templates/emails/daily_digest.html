@@ -170,7 +170,9 @@
 
                     <tbody>
                         {% for row in section.rows %}
-                            <tr>
+                        <tr {% if "Total" in row %} style="background-color: #1b3a60;
+                                                       color: #ffffff;
+                                                       font-weight: bold;" {% endif %}>
                                 {% for value in row %}
                                     <td>
                                         {{ value if value is not none else "" }}

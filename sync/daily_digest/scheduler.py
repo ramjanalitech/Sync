@@ -1,4 +1,3 @@
-
 import frappe
 
 from frappe.utils import add_days, nowdate, getdate
@@ -16,10 +15,16 @@ from sync.daily_digest.payment_collection import (
     get_payment_collection,
 )
 
+from sync.daily_digest.sales_summary import (
+    get_sales_summary,
+    get_customer_wise_sales_summary,
+)
 
 CUSTOM_REPORTS = {
-    "Payment Collection",
-    "Daily Sales Invoice List",
+    "Payment Collection": get_payment_collection,
+    "Daily Sales Invoice List": get_daily_sales_invoice_list,
+    "Sales Summary": get_sales_summary,
+    "Customer-wise Sales Summary": get_customer_wise_sales_summary,
 }
 
 
@@ -64,30 +69,88 @@ def get_enabled_reports(setting):
     )
 
 
+# def build_digest(company, from_date, to_date, report_rows):
+#     sections = []
+#     errors = []
+
+#     for report_config in report_rows:
+
+#         report_name = report_config["report_name"]
+
+#         try:
+#             if report_name in CUSTOM_REPORTS:
+#                 if report_name == "Payment Collection":
+#                     report_data = get_payment_collection(
+#                         company,
+#                         from_date,
+#                         to_date
+#                     )
+
+#                 elif report_name == "Daily Sales Invoice List":
+#                     report_data = get_daily_sales_invoice_list(
+#                         company,
+#                         from_date,
+#                         to_date
+#                     )
+#             else:
+#                 if not frappe.db.exists("Report", report_name):
+#                     frappe.throw(
+#                         f"Report '{report_name}' does not exist."
+#                     )
+
+#                 report_data = execute_standard_report(
+#                     report_name,
+#                     company,
+#                     from_date,
+#                     to_date
+#                 )
+
+#             report_data = apply_selected_columns(
+#                 report_data,
+#                 report_config.get("selected_columns")
+#             )
+
+#             sections.append(report_data)
+
+#         except Exception:
+#             error_message = frappe.get_traceback()
+
+#             frappe.log_error(
+#                 title=f"Daily Digest Report Error: {report_name}",
+#                 message=error_message
+#             )
+
+#             errors.append({
+#                 "report_name": report_name,
+#                 "message": str(frappe.get_traceback().splitlines()[-1]),
+#             })
+
+#     return sections, errors
+
+
 def build_digest(company, from_date, to_date, report_rows):
+
     sections = []
     errors = []
 
     for report_config in report_rows:
 
-        report_name = report_config["report_name"]
+        report_name = report_config["report_name"].strip()
 
         try:
-            if report_name in CUSTOM_REPORTS:
-                if report_name == "Payment Collection":
-                    report_data = get_payment_collection(
-                        company,
-                        from_date,
-                        to_date
-                    )
 
-                elif report_name == "Daily Sales Invoice List":
-                    report_data = get_daily_sales_invoice_list(
-                        company,
-                        from_date,
-                        to_date
-                    )
+            # Execute custom Python reports
+            if report_name in CUSTOM_REPORTS:
+
+                report_data = CUSTOM_REPORTS[report_name](
+                    company,
+                    from_date,
+                    to_date
+                )
+
+            # Execute standard ERPNext reports
             else:
+
                 if not frappe.db.exists("Report", report_name):
                     frappe.throw(
                         f"Report '{report_name}' does not exist."
@@ -100,6 +163,7 @@ def build_digest(company, from_date, to_date, report_rows):
                     to_date
                 )
 
+            # Apply selected columns
             report_data = apply_selected_columns(
                 report_data,
                 report_config.get("selected_columns")
@@ -108,6 +172,7 @@ def build_digest(company, from_date, to_date, report_rows):
             sections.append(report_data)
 
         except Exception:
+
             error_message = frappe.get_traceback()
 
             frappe.log_error(
@@ -117,7 +182,7 @@ def build_digest(company, from_date, to_date, report_rows):
 
             errors.append({
                 "report_name": report_name,
-                "message": str(frappe.get_traceback().splitlines()[-1]),
+                "message": error_message.splitlines()[-1],
             })
 
     return sections, errors
