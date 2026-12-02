@@ -1,0 +1,235 @@
+
+<div style="margin-bottom: 20px;">
+
+    <!-- Main Report Heading -->
+
+    <div style="
+        background-color: #1b3a60;
+        color: #ffffff;
+        padding: 12px;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 15px;
+    ">
+        SALES SUMMARY
+    </div>
+
+    <!-- Yesterday and MTD Sales -->
+
+    <table style="
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    ">
+        <tr>
+
+            <td style="
+                width: 50%;
+                background-color: #f2f4f8;
+                border: 1px solid #dddddd;
+                text-align: center;
+                padding: 20px;
+            ">
+
+                <div style="
+                    font-size: 13px;
+                    color: #555555;
+                ">
+                    Yesterday's Total Sales
+                </div>
+
+                <div style="
+                    font-size: 23px;
+                    color: #198754;
+                    font-weight: bold;
+                    margin-top: 8px;
+                ">
+                    {{ section.yesterday_sales }}
+                </div>
+
+            </td>
+
+            <td style="
+                width: 50%;
+                background-color: #f2f4f8;
+                border: 1px solid #dddddd;
+                text-align: center;
+                padding: 20px;
+            ">
+
+                <div style="
+                    font-size: 13px;
+                    color: #555555;
+                ">
+                    Month-to-Date Sales
+                </div>
+
+                <div style="
+                    font-size: 23px;
+                    color: #198754;
+                    font-weight: bold;
+                    margin-top: 8px;
+                ">
+                    {{ section.mtd_sales }}
+                </div>
+
+            </td>
+
+        </tr>
+    </table>
+
+    <!-- Report Period -->
+
+    <div style="
+        font-size: 11px;
+        color: #555555;
+        margin-bottom: 15px;
+    ">
+
+        <strong>Report Date:</strong>
+        {{ frappe.utils.formatdate(
+            section.report_date, "dd-MM-yyyy"
+        ) }}
+
+        &nbsp; | &nbsp;
+
+        <strong>MTD Period:</strong>
+        {{ frappe.utils.formatdate(
+            section.month_start, "dd-MM-yyyy"
+        ) }}
+
+        to
+
+        {{ frappe.utils.formatdate(
+            section.report_date, "dd-MM-yyyy"
+        ) }}
+
+    </div>
+
+    <!-- Sales Summary Tables -->
+
+    {% for table in section.tables %}
+
+        <div style="
+            margin-top: 15px;
+            margin-bottom: 20px;
+        ">
+
+            <div style="
+                background-color: #1b3a60;
+                color: #ffffff;
+                padding: 8px;
+                font-size: 13px;
+                font-weight: bold;
+                page-break-after: avoid;
+            ">
+                {{ table.title }}
+            </div>
+
+            <table style="
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
+                table-layout: fixed;
+            ">
+
+                <thead style="
+                    display: table-header-group;
+                ">
+
+                    <tr style="
+                        background-color: #e9eef5;
+                        color: #1b3a60;
+                    ">
+
+                        <th style="
+                            width: 40%;
+                            padding: 8px;
+                            border: 1px solid #cccccc;
+                            text-align: left;
+                        ">
+                            {{ table.columns[0] }}
+                        </th>
+
+                        <th style="
+                            width: 30%;
+                            padding: 8px;
+                            border: 1px solid #cccccc;
+                            text-align: right;
+                        ">
+                            {{ table.columns[1] }}
+                        </th>
+
+                        <th style="
+                            width: 30%;
+                            padding: 8px;
+                            border: 1px solid #cccccc;
+                            text-align: right;
+                        ">
+                            {{ table.columns[2] }}
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for row in table.rows %}
+
+                        <tr style="
+                            page-break-inside: avoid;
+
+                            {% if row.is_total %}
+                                background-color: #1b3a60;
+                                color: #ffffff;
+                                font-weight: bold;
+
+                            {% elif loop.index is even %}
+                                background-color: #f5f7fa;
+
+                            {% else %}
+                                background-color: #ffffff;
+                            {% endif %}
+                        ">
+
+                            <td style="
+                                padding: 7px;
+                                border: 1px solid #cccccc;
+                                text-align: left;
+                            ">
+                                {{ row.label }}
+                            </td>
+
+                            <td style="
+                                padding: 7px;
+                                border: 1px solid #cccccc;
+                                text-align: right;
+                                white-space: nowrap;
+                            ">
+                                {{ row.yesterday }}
+                            </td>
+
+                            <td style="
+                                padding: 7px;
+                                border: 1px solid #cccccc;
+                                text-align: right;
+                                white-space: nowrap;
+                            ">
+                                {{ row.mtd }}
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% endfor %}
+
+</div>

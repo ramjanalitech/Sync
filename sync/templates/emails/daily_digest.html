@@ -151,7 +151,7 @@
     </div> -->
 
 
-    {% for section in sections %}
+    <!-- {% for section in sections %}
 
         <div class="report-section">
 
@@ -197,6 +197,78 @@
             {% endif %}
 
         </div>
+
+    {% endfor %} -->
+    
+
+    {% for section in sections %}
+
+    <div class="report-section">
+
+        {% if section.report_type == "sales_summary" %}
+
+            {% include "templates/emails/sales_summary.html" %}
+
+        {% else %}
+
+            <h3>{{ section.title }}</h3>
+
+            {% if section.rows %}
+
+                <table>
+
+                    <thead>
+                        <tr>
+
+                            {% for column in section.columns %}
+
+                                <th>
+                                    {{ column.label }}
+                                </th>
+
+                            {% endfor %}
+
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in section.rows %}
+
+                            <tr>
+
+                                {% for value in row %}
+
+                                    <td>
+                                        {{ value if value is not none else "" }}
+                                    </td>
+
+                                {% endfor %}
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+                <p>
+                    <strong>Total Records:</strong>
+                    {{ section.total_rows }}
+                </p>
+
+            {% else %}
+
+                <div class="empty">
+                    No records found for this period.
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
 
     {% endfor %}
 

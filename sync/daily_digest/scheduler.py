@@ -6,6 +6,9 @@ from sync.daily_digest.report import (
     execute_standard_report,
     apply_selected_columns,
 )
+from sync.daily_digest.sales_summary import (
+    get_sales_summary,
+)
 
 from sync.daily_digest.sales_invoice import (
     get_daily_sales_invoice_list,
@@ -15,18 +18,28 @@ from sync.daily_digest.payment_collection import (
     get_payment_collection,
 )
 
-from sync.daily_digest.sales_summary import (
-    get_sales_summary,
-    get_customer_wise_sales_summary,
-)
+# from sync.daily_digest.sales_summary import (
+#     get_sales_summary,
+#     get_customer_wise_sales_summary,
+# )
+
+# CUSTOM_REPORTS = {
+#     "Payment Collection": get_payment_collection,
+#     "Daily Sales Invoice List": get_daily_sales_invoice_list,
+#     "Sales Summary": get_sales_summary,
+#     "Customer-wise Sales Summary": get_customer_wise_sales_summary,
+# }
 
 CUSTOM_REPORTS = {
     "Payment Collection": get_payment_collection,
     "Daily Sales Invoice List": get_daily_sales_invoice_list,
     "Sales Summary": get_sales_summary,
-    "Customer-wise Sales Summary": get_customer_wise_sales_summary,
 }
-
+# CUSTOM_REPORTS = {
+#     "Payment Collection": get_payment_collection,
+#     "Daily Sales Invoice List": get_daily_sales_invoice_list,
+#     "Sales Summary": get_sales_summary,
+# }
 
 def get_digest_setting():
     if not frappe.db.exists("DocType", "Daily Digest Setting"):
@@ -128,6 +141,66 @@ def get_enabled_reports(setting):
 #     return sections, errors
 
 
+# def build_digest(company, from_date, to_date, report_rows):
+
+#     sections = []
+#     errors = []
+
+#     for report_config in report_rows:
+
+#         report_name = report_config["report_name"].strip()
+
+#         try:
+
+#             # Execute custom Python reports
+#             if report_name in CUSTOM_REPORTS:
+
+#                 report_data = CUSTOM_REPORTS[report_name](
+#                     company,
+#                     from_date,
+#                     to_date
+#                 )
+
+#             # Execute standard ERPNext reports
+#             else:
+
+#                 if not frappe.db.exists("Report", report_name):
+#                     frappe.throw(
+#                         f"Report '{report_name}' does not exist."
+#                     )
+
+#                 report_data = execute_standard_report(
+#                     report_name,
+#                     company,
+#                     from_date,
+#                     to_date
+#                 )
+
+#             # Apply selected columns
+#             report_data = apply_selected_columns(
+#                 report_data,
+#                 report_config.get("selected_columns")
+#             )
+
+#             sections.append(report_data)
+
+#         except Exception:
+
+#             error_message = frappe.get_traceback()
+
+#             frappe.log_error(
+#                 title=f"Daily Digest Report Error: {report_name}",
+#                 message=error_message
+#             )
+
+#             errors.append({
+#                 "report_name": report_name,
+#                 "message": error_message.splitlines()[-1],
+#             })
+
+#     return sections, errors
+
+
 def build_digest(company, from_date, to_date, report_rows):
 
     sections = []
@@ -139,7 +212,6 @@ def build_digest(company, from_date, to_date, report_rows):
 
         try:
 
-            # Execute custom Python reports
             if report_name in CUSTOM_REPORTS:
 
                 report_data = CUSTOM_REPORTS[report_name](
@@ -148,7 +220,6 @@ def build_digest(company, from_date, to_date, report_rows):
                     to_date
                 )
 
-            # Execute standard ERPNext reports
             else:
 
                 if not frappe.db.exists("Report", report_name):
@@ -163,11 +234,13 @@ def build_digest(company, from_date, to_date, report_rows):
                     to_date
                 )
 
-            # Apply selected columns
-            report_data = apply_selected_columns(
-                report_data,
-                report_config.get("selected_columns")
-            )
+            # Selected columns for normal reports only.
+            if report_data.get("report_type") != "sales_summary":
+
+                report_data = apply_selected_columns(
+                    report_data,
+                    report_config.get("selected_columns")
+                )
 
             sections.append(report_data)
 
@@ -241,6 +314,8 @@ def send_daily_digest():
 
     to_date = getdate(nowdate())
     from_date = getdate(add_days(to_date, -1))
+    # from_date = getdate(add_days(nowdate(), -1))
+    # to_date = from_date
 
     report_rows = get_enabled_reports(setting)
 
