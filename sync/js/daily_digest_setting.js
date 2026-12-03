@@ -1,11 +1,13 @@
 
 frappe.ui.form.on("Daily Digest Setting", {
+
     refresh(frm) {
 
         if (!frm.doc.enabled) {
             return;
         }
 
+        // Send Now Button
         frm.add_custom_button(__("Send Now"), function () {
 
             if (frm.is_dirty()) {
@@ -25,7 +27,9 @@ frappe.ui.form.on("Daily Digest Setting", {
                         freeze_message: __("Generating Reports and PDF..."),
 
                         callback: function (r) {
+
                             if (!r.exc && r.message) {
+
                                 frappe.msgprint({
                                     title: __("Daily Business Digest"),
                                     indicator: "green",
@@ -39,6 +43,7 @@ frappe.ui.form.on("Daily Digest Setting", {
                                         ]
                                     )
                                 });
+
                             }
                         }
                     });
@@ -47,5 +52,29 @@ frappe.ui.form.on("Daily Digest Setting", {
             );
 
         }).addClass("btn-primary");
+
+
+        // Download PDF Button
+        frm.add_custom_button(__("Download PDF"), function () {
+
+            if (frm.is_dirty()) {
+                frappe.msgprint(
+                    __("Please save the settings before downloading.")
+                );
+                return;
+            }
+
+            const url =
+                "/api/method/sync.daily_digest.scheduler.download_pdf";
+
+            window.open(url, "_blank");
+
+        }).css({
+            "background-color": "#1b3a60",
+            "color": "#ffffff",
+            "border-color": "#1b3a60"
+        });
+
     }
+
 });

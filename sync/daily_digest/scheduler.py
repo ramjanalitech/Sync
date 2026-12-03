@@ -407,3 +407,72 @@ def send_now():
         )
 
     return result
+
+
+@frappe.whitelist()
+def download_pdf():
+
+    # Check user permission.
+    if not frappe.has_permission(
+        "Daily Digest Setting", "write"
+    ):
+        frappe.throw(
+            "You are not authorized to download Daily Digest.",
+            frappe.PermissionError
+        )
+
+    setting = get_digest_setting()
+
+    if not setting:
+        frappe.throw("Daily Digest is disabled.")
+
+    if not setting.company:
+        frappe.throw("Please configure Company.")
+
+    # Previous day's report.
+    from_date = getdate(add_days(nowdate(), -1))
+    to_date = from_date
+
+    report_rows = get_enabled_reports(setting)
+
+    if not report_rows:
+        frappe.throw("No enabled reports configured.")
+
+    # Generate all enabled reports.
+    sections, errors = build_digest(
+        setting.company,
+        from_date,
+        to_date,
+        report_rows
+    )
+
+    if not sections:
+        frappe.throw(
+            "No reports could be generated. "
+            "Please check Error Log."
+        )
+
+    context = {
+        "company": setting.company,
+        "from_date": from_date,
+        "to_date": to_date,
+        "sections": sections,
+        "errors": errors,
+        "is_pdf": True,
+    }
+
+    # Generate consolidated PDF.
+    pdf_html = render_digest_html(context)
+
+    pdf_content = generate_digest_pdf(pdf_html)
+
+    pdf_filename = (
+        f"Daily_Digest_{from_date.strftime('%Y%m%d')}.pdf"
+    )
+
+    # Download PDF directly in browser.
+    frappe.local.response.filename = pdf_filename
+    frappe.local.response.filecontent = pdf_content
+    frappe.local.response.type = "download"
+    frappe.local.response.display_content_as = "attachment"
+    frappe.local.response.content_type = "application/pdf"
