@@ -209,14 +209,22 @@
 
             {% include "templates/emails/sales_summary.html" %}
 
+        {% elif section.report_type == "receivables" %}
+
+            {% include "templates/emails/receivables.html" %}
+
+        {% elif section.report_type == "stock_summary" %}
+
+            {% include "templates/emails/stock_summary.html" %}
+
+        {% elif section.report_type == "purchase_summary" %}
+
+            {% include "templates/emails/purchase_summary.html" %}
+
         {% elif section.report_type == "payment_collection" %}
 
             {% include "templates/emails/payment_collection.html" %}
 
-        {% elif section.report_type == "receivables" %}
-
-            {% include "templates/emails/receivables.html" %}
-        
         {% else %}
 
             <h3>{{ section.title }}</h3>

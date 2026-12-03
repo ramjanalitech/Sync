@@ -1,0 +1,464 @@
+
+<style>
+
+    .ps-title {
+        background-color: #0f766e;
+        color: #ffffff;
+        padding: 12px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    .ps-summary {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 8px;
+        margin-bottom: 15px;
+    }
+
+    .ps-card {
+        width: 25%;
+        padding: 16px;
+        text-align: center;
+        border: none !important;
+        border-radius: 6px;
+    }
+
+    .ps-green {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .ps-blue {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .ps-orange {
+        background-color: #ffedd5;
+        color: #c2410c;
+    }
+
+    .ps-purple {
+        background-color: #f3e8ff;
+        color: #7e22ce;
+    }
+
+    .ps-label {
+        font-size: 11px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .ps-value {
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    .ps-subtitle {
+        background-color: #0f766e;
+        color: #ffffff;
+        padding: 9px;
+        font-size: 14px;
+        font-weight: bold;
+        margin-top: 18px;
+        page-break-after: avoid;
+    }
+
+    .ps-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+    .ps-table th {
+        background-color: #ccfbf1 !important;
+        color: #115e59 !important;
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+    }
+
+    .ps-table td {
+        padding: 8px;
+        border: 1px solid #dbe4ee;
+    }
+
+    .ps-table tbody tr:nth-child(even) {
+        background-color: #f0fdfa;
+    }
+
+    .ps-table thead {
+        display: table-header-group;
+    }
+
+    .ps-table tr {
+        page-break-inside: avoid;
+    }
+
+    .ps-total td {
+        background-color: #0f766e !important;
+        color: #ffffff !important;
+        font-weight: bold;
+    }
+
+    .ps-pending {
+        background-color: #fff7ed;
+        color: #c2410c;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .ps-return {
+        color: #dc2626;
+        font-weight: bold;
+    }
+
+    .ps-empty {
+        background-color: #dcfce7;
+        color: #166534;
+        padding: 12px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+</style>
+
+
+<div class="ps-title">
+    PURCHASE SUMMARY
+</div>
+
+
+<div style="
+    text-align: center;
+    font-size: 11px;
+    color: #64748b;
+">
+
+    Report Date:
+    {{ frappe.utils.formatdate(
+        section.report_date, "dd-MM-yyyy"
+    ) }}
+
+    &nbsp; | &nbsp;
+
+    MTD Period:
+
+    {{ frappe.utils.formatdate(
+        section.month_start, "dd-MM-yyyy"
+    ) }}
+
+    to
+
+    {{ frappe.utils.formatdate(
+        section.report_date, "dd-MM-yyyy"
+    ) }}
+
+</div>
+
+
+<!-- Summary Cards -->
+
+<table class="ps-summary">
+
+    <tr>
+
+        <td class="ps-card ps-green">
+
+            <div class="ps-label">
+                TODAY'S PURCHASES
+            </div>
+
+            <div class="ps-value">
+                {{ section.today_purchase }}
+            </div>
+
+        </td>
+
+
+        <td class="ps-card ps-blue">
+
+            <div class="ps-label">
+                MTD PURCHASES
+            </div>
+
+            <div class="ps-value">
+                {{ section.mtd_purchase }}
+            </div>
+
+        </td>
+
+
+        <td class="ps-card ps-orange">
+
+            <div class="ps-label">
+                PENDING PURCHASE ORDERS
+            </div>
+
+            <div class="ps-value">
+                {{ section.pending_po_count }}
+            </div>
+
+        </td>
+
+
+        <td class="ps-card ps-purple">
+
+            <div class="ps-label">
+                PENDING PO VALUE
+            </div>
+
+            <div class="ps-value">
+                {{ section.pending_po_value }}
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<!-- Purchase Analysis -->
+
+<div class="ps-subtitle">
+    PURCHASE ANALYSIS
+</div>
+
+
+<table class="ps-table">
+
+    <thead>
+
+        <tr>
+
+            <th style="width: 40%;">
+                Particulars
+            </th>
+
+            <th style="text-align: right;">
+                Today
+            </th>
+
+            <th style="text-align: right;">
+                Month-to-Date
+            </th>
+
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.purchase_rows %}
+
+        <tr class="
+            {% if row.is_total %}
+                ps-total
+            {% elif row.label == 'Purchase Returns' %}
+                ps-return
+            {% endif %}
+        ">
+
+            <td>
+                {{ row.label }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ row.today }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ row.mtd }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+
+<!-- Supplier-wise Pending Purchase Orders -->
+
+<div class="ps-subtitle"
+     style="background-color: #c2410c;">
+
+    SUPPLIER-WISE PENDING PURCHASE ORDERS
+
+</div>
+
+
+{% if section.supplier_rows %}
+
+<table class="ps-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Supplier</th>
+            <th>Pending POs</th>
+            <th style="text-align: right;">
+                Pending Value
+            </th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.supplier_rows %}
+
+        <tr>
+
+            <td>
+                {{ loop.index }}
+            </td>
+
+            <td>
+                {{ row.supplier_name }}
+            </td>
+
+            <td style="text-align: center;">
+                {{ row.po_count }}
+            </td>
+
+            <td class="ps-pending">
+                {{ row.pending_value }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+
+        <tr class="ps-total">
+
+            <td colspan="2">
+                TOTAL
+            </td>
+
+            <td style="text-align: center;">
+                {{ section.pending_po_count }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ section.pending_po_value }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="ps-empty">
+    No pending purchase orders found.
+</div>
+
+{% endif %}
+
+
+<!-- Purchase Order Details -->
+
+{% if section.pending_orders %}
+
+<div class="ps-subtitle">
+    PENDING PURCHASE ORDER DETAILS
+</div>
+
+
+<table class="ps-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Purchase Order</th>
+            <th>Order Date</th>
+            <th>Required Date</th>
+            <th>Supplier</th>
+            <th>Received %</th>
+            <th>Order Value</th>
+            <th>Pending Value</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.pending_orders %}
+
+        <tr>
+
+            <td>
+                {{ loop.index }}
+            </td>
+
+            <td>
+                {{ row.purchase_order }}
+            </td>
+
+            <td>
+                {{ frappe.utils.formatdate(
+                    row.transaction_date, "dd-MM-yyyy"
+                ) }}
+            </td>
+
+            <td>
+
+                {% if row.schedule_date %}
+
+                    {{ frappe.utils.formatdate(
+                        row.schedule_date, "dd-MM-yyyy"
+                    ) }}
+
+                {% endif %}
+
+            </td>
+
+            <td>
+                {{ row.supplier_name or row.supplier }}
+            </td>
+
+            <td style="text-align: center;">
+                {{ row.per_received | round(2) }}%
+            </td>
+
+            <td style="text-align: right;">
+                {{ row.order_value }}
+            </td>
+
+            <td class="ps-pending">
+                {{ row.pending_value }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+
+        <tr class="ps-total">
+
+            <td colspan="7">
+                TOTAL PENDING VALUE
+            </td>
+
+            <td style="text-align: right;">
+                {{ section.pending_po_value }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% endif %}

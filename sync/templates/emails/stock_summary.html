@@ -1,0 +1,323 @@
+
+<style>
+
+    .st-title {
+        background-color: #4338ca;
+        color: #ffffff;
+        padding: 12px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    .st-summary {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 8px;
+        margin-bottom: 15px;
+    }
+
+    .st-card {
+        width: 33.33%;
+        text-align: center;
+        padding: 18px;
+        border: none !important;
+        border-radius: 6px;
+    }
+
+    .st-blue {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .st-red {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .st-orange {
+        background-color: #ffedd5;
+        color: #c2410c;
+    }
+
+    .st-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .st-value {
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    .st-subtitle {
+        color: #ffffff;
+        padding: 9px;
+        font-size: 14px;
+        font-weight: bold;
+        margin-top: 18px;
+        page-break-after: avoid;
+    }
+
+    .st-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10px;
+    }
+
+    .st-table th {
+        background-color: #e0e7ff !important;
+        color: #3730a3 !important;
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+    }
+
+    .st-table td {
+        padding: 7px;
+        border: 1px solid #dbe4ee;
+    }
+
+    .st-table tbody tr:nth-child(even) {
+        background-color: #f1f5f9;
+    }
+
+    .st-table thead {
+        display: table-header-group;
+    }
+
+    .st-table tr {
+        page-break-inside: avoid;
+    }
+
+    .st-danger {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .st-warning {
+        background-color: #ffedd5;
+        color: #c2410c;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .st-empty {
+        background-color: #dcfce7;
+        color: #166534;
+        padding: 12px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+</style>
+
+
+<div class="st-title">
+    STOCK SUMMARY
+</div>
+
+<div style="text-align: center; font-size: 11px;">
+    Live Stock as on:
+    {{ frappe.utils.formatdate(
+        section.report_date, "dd-MM-yyyy"
+    ) }}
+</div>
+
+
+<table class="st-summary">
+
+    <tr>
+
+        <td class="st-card st-blue">
+
+            <div class="st-label">
+                TOTAL STOCK ITEMS
+            </div>
+
+            <div class="st-value">
+                {{ section.total_items }}
+            </div>
+
+        </td>
+
+        <td class="st-card st-red">
+
+            <div class="st-label">
+                OUT OF STOCK
+            </div>
+
+            <div class="st-value">
+                {{ section.out_of_stock_count }}
+            </div>
+
+        </td>
+
+        <td class="st-card st-orange">
+
+            <div class="st-label">
+                REORDER ALERT ITEMS
+            </div>
+
+            <div class="st-value">
+                {{ section.reorder_count }}
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<!-- Out-of-Stock Items -->
+
+<div class="st-subtitle"
+     style="background-color: #b91c1c;">
+
+    OUT-OF-STOCK ITEMS
+    ({{ section.out_of_stock_count }})
+
+</div>
+
+
+{% if section.out_of_stock_items %}
+
+<table class="st-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Item Group</th>
+            <th>UOM</th>
+            <th>Actual Qty</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.out_of_stock_items %}
+
+        <tr>
+
+            <td>{{ loop.index }}</td>
+
+            <td>{{ row.item_code }}</td>
+
+            <td>{{ row.item_name }}</td>
+
+            <td>{{ row.item_group }}</td>
+
+            <td>{{ row.stock_uom }}</td>
+
+            <td class="st-danger">
+                {{ row.actual_qty | round(2) }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="st-empty">
+    No out-of-stock items found.
+</div>
+
+{% endif %}
+
+
+<!-- Reorder Level Items -->
+
+<div class="st-subtitle"
+     style="background-color: #c2410c;">
+
+    ITEMS AT OR BELOW REORDER LEVEL
+    ({{ section.reorder_count }} Items)
+
+</div>
+
+
+{% if section.reorder_items %}
+
+<table class="st-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Warehouse / Group</th>
+            <th>UOM</th>
+            <th>Actual Qty</th>
+            <th>Projected Qty</th>
+            <th>Reorder Level</th>
+            <th>Reorder Qty</th>
+            <th>Shortage Qty</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.reorder_items %}
+
+        <tr>
+
+            <td>{{ loop.index }}</td>
+
+            <td>{{ row.item_code }}</td>
+
+            <td>{{ row.item_name }}</td>
+
+            <td>{{ row.check_warehouse }}</td>
+
+            <td>{{ row.stock_uom }}</td>
+
+            <td style="text-align: right;">
+                {{ row.actual_qty | round(2) }}
+            </td>
+
+            <td class="st-warning">
+                {{ row.projected_qty | round(2) }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ row.reorder_level | round(2) }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ row.reorder_qty | round(2) }}
+            </td>
+
+            <td class="st-danger">
+                {{ row.shortage_qty | round(2) }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="st-empty">
+    No items at or below reorder level.
+</div>
+
+{% endif %}
