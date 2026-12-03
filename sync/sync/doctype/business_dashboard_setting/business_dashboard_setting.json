@@ -1,0 +1,96 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "monthly_sales_target",
+  "column_break_targets",
+  "reorder_days",
+  "slow_moving_days",
+  "dead_stock_days",
+  "section_shops",
+  "shops"
+ ],
+ "fields": [
+  {
+   "description": "Leave empty to use the default company.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "description": "Net sales target for each month, shown on the Overview tab.",
+   "fieldname": "monthly_sales_target",
+   "fieldtype": "Currency",
+   "label": "Monthly Sales Target"
+  },
+  {
+   "fieldname": "column_break_targets",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "15",
+   "description": "Items with less than this many days of stock are flagged as low stock. Suggested reorder quantity covers this many days of sales.",
+   "fieldname": "reorder_days",
+   "fieldtype": "Int",
+   "label": "Reorder Cover (Days)"
+  },
+  {
+   "default": "30",
+   "description": "Items in stock that have not sold for this many days are slow-moving.",
+   "fieldname": "slow_moving_days",
+   "fieldtype": "Int",
+   "label": "Slow-Moving After (Days)"
+  },
+  {
+   "default": "90",
+   "description": "Items in stock that have not sold for this many days are dead stock.",
+   "fieldname": "dead_stock_days",
+   "fieldtype": "Int",
+   "label": "Dead Stock After (Days)"
+  },
+  {
+   "description": "Map each shop (Branch) to its warehouse so the shop filter also applies to stock. Sales, purchases and accounts are filtered by the Branch on each transaction.",
+   "fieldname": "section_shops",
+   "fieldtype": "Section Break",
+   "label": "Shops"
+  },
+  {
+   "fieldname": "shops",
+   "fieldtype": "Table",
+   "label": "Shop Warehouses",
+   "options": "Business Dashboard Shop"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sync",
+ "name": "Business Dashboard Setting",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Accounts Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

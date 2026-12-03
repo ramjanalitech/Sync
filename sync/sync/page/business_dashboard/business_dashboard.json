@@ -1,0 +1,23 @@
+{
+ "content": null,
+ "creation": "2026-12-03 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sync",
+ "name": "business-dashboard",
+ "owner": "Administrator",
+ "page_name": "business-dashboard",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Accounts Manager"},
+  {"role": "Sales Manager"},
+  {"role": "Stock Manager"}
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "title": "Business Dashboard"
+}
