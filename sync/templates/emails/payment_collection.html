@@ -1,0 +1,266 @@
+
+<style>
+
+    .pc-title {
+        background-color: #087f8c;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        padding: 12px;
+        margin-bottom: 15px;
+    }
+
+    .pc-summary {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 8px;
+        margin-bottom: 15px;
+    }
+
+    .pc-card {
+        width: 33.33%;
+        text-align: center;
+        padding: 15px;
+        border-radius: 6px;
+        border: none !important;
+    }
+
+    .pc-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .pc-value {
+        font-size: 22px;
+        font-weight: bold;
+    }
+
+    .pc-green {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .pc-blue {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .pc-purple {
+        background-color: #f3e8ff;
+        color: #7e22ce;
+    }
+
+    .pc-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+    .pc-table th {
+        background-color: #087f8c !important;
+        color: #ffffff !important;
+        padding: 9px;
+        border: 1px solid #cbd5e1;
+    }
+
+    .pc-table td {
+        padding: 8px;
+        border: 1px solid #dbe4e8;
+    }
+
+    .pc-table tbody tr:nth-child(even) {
+        background-color: #eaf7f7;
+    }
+
+    .pc-table tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    .pc-amount {
+        color: #15803d;
+        font-weight: bold;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .pc-total td {
+        background-color: #087f8c !important;
+        color: #ffffff !important;
+        font-weight: bold;
+        font-size: 13px;
+        padding: 10px;
+    }
+
+    .pc-table thead {
+        display: table-header-group;
+    }
+
+    .pc-table tr {
+        page-break-inside: avoid;
+    }
+
+</style>
+
+
+<div class="pc-title">
+    DAILY PAYMENT COLLECTION
+</div>
+
+
+<table class="pc-summary">
+
+    <tr>
+
+        <td class="pc-card pc-green">
+
+            <div class="pc-label">
+                TOTAL COLLECTION
+            </div>
+
+            <div class="pc-value">
+
+                {% for total in section.currency_totals %}
+
+                    {{ total.amount }}
+
+                    {% if not loop.last %}
+                        <br>
+                    {% endif %}
+
+                {% else %}
+
+                    0.00
+
+                {% endfor %}
+
+            </div>
+
+        </td>
+
+
+        <td class="pc-card pc-blue">
+
+            <div class="pc-label">
+                PAYMENT ENTRIES
+            </div>
+
+            <div class="pc-value">
+                {{ section.payment_count }}
+            </div>
+
+        </td>
+
+
+        <td class="pc-card pc-purple">
+
+            <div class="pc-label">
+                TOTAL CUSTOMERS
+            </div>
+
+            <div class="pc-value">
+                {{ section.customer_count }}
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+{% if section.payment_rows %}
+
+<table class="pc-table">
+
+    <thead>
+
+        <tr>
+            <th style="width: 5%;">Sr.</th>
+            <th style="width: 12%;">Date</th>
+            <th style="width: 20%;">Payment Entry</th>
+            <th style="width: 35%;">Customer</th>
+            <th style="width: 8%;">Currency</th>
+            <th style="width: 20%; text-align: right;">
+                Collected Amount
+            </th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.payment_rows %}
+
+        <tr>
+
+            <td style="text-align: center;">
+                {{ loop.index }}
+            </td>
+
+            <td>
+                {{ frappe.utils.formatdate(
+                    row.posting_date, "dd-MM-yyyy"
+                ) }}
+            </td>
+
+            <td>
+                {{ row.payment_entry }}
+            </td>
+
+            <td>
+                {{ row.customer_name or row.customer }}
+            </td>
+
+            <td style="text-align: center;">
+                {{ row.currency }}
+            </td>
+
+            <td class="pc-amount">
+                {{ row.formatted_amount }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+
+        {% for total in section.currency_totals %}
+
+        <tr class="pc-total">
+
+            <td colspan="4" style="text-align: right;">
+                TOTAL COLLECTION
+            </td>
+
+            <td style="text-align: center;">
+                {{ total.currency }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ total.amount }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div style="
+    background-color: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+    padding: 15px;
+    text-align: center;
+    font-weight: bold;
+">
+    No payment collection found for this period.
+</div>
+
+{% endif %}

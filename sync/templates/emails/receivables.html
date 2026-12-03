@@ -1,0 +1,423 @@
+
+<style>
+
+    .ar-title {
+        background-color: #1e3a8a;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        padding: 12px;
+        margin-bottom: 15px;
+    }
+
+    .ar-summary {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 8px;
+        margin-bottom: 15px;
+    }
+
+    .ar-card {
+        width: 33.33%;
+        padding: 18px;
+        text-align: center;
+        border: none !important;
+        border-radius: 6px;
+    }
+
+    .ar-green {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .ar-blue {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .ar-red {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .ar-purple {
+        background-color: #f3e8ff;
+        color: #7e22ce;
+    }
+
+    .ar-orange {
+        background-color: #ffedd5;
+        color: #c2410c;
+    }
+
+    .ar-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .ar-value {
+        font-size: 22px;
+        font-weight: bold;
+    }
+
+    .ar-subtitle {
+        background-color: #1e3a8a;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: bold;
+        padding: 9px;
+        margin-top: 15px;
+        page-break-after: avoid;
+    }
+
+    .ar-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+    .ar-table th {
+        background-color: #e0e7ff !important;
+        color: #1e3a8a !important;
+        border: 1px solid #cbd5e1;
+        padding: 9px;
+    }
+
+    .ar-table td {
+        border: 1px solid #dbe4ee;
+        padding: 8px;
+    }
+
+    .ar-table tbody tr:nth-child(even) {
+        background-color: #f1f5f9;
+    }
+
+    .ar-overdue {
+        background-color: #fef2f2;
+        color: #dc2626;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .ar-not-due {
+        color: #15803d;
+        text-align: right;
+    }
+
+    .ar-outstanding {
+        color: #1d4ed8;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .ar-total td {
+        background-color: #1e3a8a !important;
+        color: #ffffff !important;
+        font-weight: bold;
+        padding: 10px;
+    }
+
+    .ar-table thead {
+        display: table-header-group;
+    }
+
+    .ar-table tr {
+        page-break-inside: avoid;
+    }
+
+</style>
+
+
+<div class="ar-title">
+    RECEIVABLES SUMMARY
+</div>
+
+
+<div style="
+    text-align: center;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 10px;
+">
+    As on:
+    {{ frappe.utils.formatdate(
+        section.report_date, "dd-MM-yyyy"
+    ) }}
+</div>
+
+
+<!-- Main Summary Cards -->
+
+<table class="ar-summary">
+
+    <tr>
+
+        <td class="ar-card ar-green">
+
+            <div class="ar-label">
+                PAYMENTS RECEIVED YESTERDAY
+            </div>
+
+            <div class="ar-value">
+                {{ section.payments_received }}
+            </div>
+
+            <div style="font-size: 11px; margin-top: 6px;">
+                {{ section.payment_count }} Payment Entries
+            </div>
+
+        </td>
+
+
+        <td class="ar-card ar-blue">
+
+            <div class="ar-label">
+                TOTAL OUTSTANDING
+            </div>
+
+            <div class="ar-value">
+                {{ section.total_outstanding }}
+            </div>
+
+        </td>
+
+
+        <td class="ar-card ar-red">
+
+            <div class="ar-label">
+                TOTAL OVERDUE
+            </div>
+
+            <div class="ar-value">
+                {{ section.total_overdue }}
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<!-- Additional Summary Cards -->
+
+<table class="ar-summary">
+
+    <tr>
+
+        <td class="ar-card ar-green">
+
+            <div class="ar-label">
+                NET REMAINING BALANCE
+            </div>
+
+            <div class="ar-value">
+                {{ section.total_not_due }}
+            </div>
+
+        </td>
+
+
+        <td class="ar-card ar-purple">
+
+            <div class="ar-label">
+                OVERDUE CUSTOMERS
+            </div>
+
+            <div class="ar-value">
+                {{ section.overdue_customer_count }}
+            </div>
+
+        </td>
+
+
+        <td class="ar-card ar-orange">
+
+            <div class="ar-label">
+                OVERDUE PERCENTAGE
+            </div>
+
+            <div class="ar-value">
+                {{ section.overdue_percentage }}%
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<!-- Outstanding Analysis -->
+
+{% if section.overdue_percentage > 0
+    and section.overdue_percentage <= 100 %}
+
+<div style="
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 6px;
+">
+    Outstanding Analysis
+</div>
+
+<table style="
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+">
+
+    <tr>
+
+        <td style="
+            width: {{ section.overdue_percentage }}%;
+            background-color: #dc2626;
+            color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            padding: 8px;
+        ">
+            {{ section.overdue_percentage }}%
+        </td>
+
+        {% if section.not_due_percentage > 0 %}
+
+        <td style="
+            width: {{ section.not_due_percentage }}%;
+            background-color: #16a34a;
+            color: #ffffff;
+            text-align: center;
+            font-weight: bold;
+            padding: 8px;
+        ">
+            {{ section.not_due_percentage }}%
+        </td>
+
+        {% endif %}
+
+    </tr>
+
+</table>
+
+{% endif %}
+
+
+<!-- Customer-wise Overdue Details -->
+
+<div class="ar-subtitle">
+    CUSTOMER-WISE OVERDUE DETAILS
+</div>
+
+
+{% if section.customer_rows %}
+
+<table class="ar-table">
+
+    <thead>
+
+        <tr>
+            <th style="width: 5%;">Sr.</th>
+
+            <th style="width: 30%;">
+                Customer
+            </th>
+
+            <th style="width: 10%;">
+                Overdue Invoices
+            </th>
+
+            <th style="width: 18%; text-align: right;">
+                Outstanding
+            </th>
+
+            <th style="width: 18%; text-align: right;">
+                Net Remaining
+            </th>
+
+            <th style="width: 19%; text-align: right;">
+                Overdue
+            </th>
+
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.customer_rows %}
+
+        <tr>
+
+            <td style="text-align: center;">
+                {{ loop.index }}
+            </td>
+
+            <td>
+                {{ row.customer_name }}
+            </td>
+
+            <td style="text-align: center;">
+                {{ row.overdue_invoices }}
+            </td>
+
+            <td class="ar-outstanding">
+                {{ row.outstanding }}
+            </td>
+
+            <td class="ar-not-due">
+                {{ row.not_due }}
+            </td>
+
+            <td class="ar-overdue">
+                {{ row.overdue }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+
+        <tr class="ar-total">
+
+            <td colspan="2">
+                TOTAL OVERDUE CUSTOMERS
+            </td>
+
+            <td style="text-align: center;">
+                {{ section.customer_totals.overdue_invoices }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ section.customer_totals.outstanding }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ section.customer_totals.not_due }}
+            </td>
+
+            <td style="text-align: right;">
+                {{ section.customer_totals.overdue }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div style="
+    background-color: #dcfce7;
+    color: #166534;
+    padding: 15px;
+    text-align: center;
+    font-weight: bold;
+    border: 1px solid #86efac;
+">
+    No overdue receivables found.
+</div>
+
+{% endif %}

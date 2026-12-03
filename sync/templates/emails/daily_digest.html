@@ -209,6 +209,14 @@
 
             {% include "templates/emails/sales_summary.html" %}
 
+        {% elif section.report_type == "payment_collection" %}
+
+            {% include "templates/emails/payment_collection.html" %}
+
+        {% elif section.report_type == "receivables" %}
+
+            {% include "templates/emails/receivables.html" %}
+        
         {% else %}
 
             <h3>{{ section.title }}</h3>

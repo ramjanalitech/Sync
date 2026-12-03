@@ -6,6 +6,8 @@ from sync.daily_digest.report import (
     execute_standard_report,
     apply_selected_columns,
 )
+from sync.daily_digest.receivables import get_receivables
+
 from sync.daily_digest.sales_summary import (
     get_sales_summary,
 )
@@ -18,28 +20,13 @@ from sync.daily_digest.payment_collection import (
     get_payment_collection,
 )
 
-# from sync.daily_digest.sales_summary import (
-#     get_sales_summary,
-#     get_customer_wise_sales_summary,
-# )
-
-# CUSTOM_REPORTS = {
-#     "Payment Collection": get_payment_collection,
-#     "Daily Sales Invoice List": get_daily_sales_invoice_list,
-#     "Sales Summary": get_sales_summary,
-#     "Customer-wise Sales Summary": get_customer_wise_sales_summary,
-# }
-
 CUSTOM_REPORTS = {
     "Payment Collection": get_payment_collection,
     "Daily Sales Invoice List": get_daily_sales_invoice_list,
     "Sales Summary": get_sales_summary,
+    "Receivables": get_receivables,
 }
-# CUSTOM_REPORTS = {
-#     "Payment Collection": get_payment_collection,
-#     "Daily Sales Invoice List": get_daily_sales_invoice_list,
-#     "Sales Summary": get_sales_summary,
-# }
+
 
 def get_digest_setting():
     if not frappe.db.exists("DocType", "Daily Digest Setting"):
@@ -235,8 +222,17 @@ def build_digest(company, from_date, to_date, report_rows):
                 )
 
             # Selected columns for normal reports only.
-            if report_data.get("report_type") != "sales_summary":
+            # if report_data.get("report_type") != "sales_summary":
+            if report_data.get("report_type") not in (
+                "sales_summary",
+                "payment_collection",
+                "receivables",
+            ):
 
+                report_data = apply_selected_columns(
+                    report_data,
+                    report_config.get("selected_columns")
+                )
                 report_data = apply_selected_columns(
                     report_data,
                     report_config.get("selected_columns")
