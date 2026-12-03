@@ -30,6 +30,17 @@ from frappe.utils import (
 
 ROLES = ("System Manager", "Accounts Manager", "Sales Manager", "Stock Manager")
 VIEWS = ("overview", "sales", "stock", "profit", "parties")
+PERIODS = (
+	"today",
+	"yesterday",
+	"last_7_days",
+	"last_30_days",
+	"this_month",
+	"last_month",
+	"this_quarter",
+	"this_fiscal_year",
+	"custom",
+)
 # Expense accounts that are not operating expenses (cost of goods, stock moves, rounding).
 NON_OPERATING_EXPENSE_TYPES = (
 	"Cost of Goods Sold",
@@ -54,25 +65,30 @@ def get_filters():
 
 
 @frappe.whitelist()
-def get_dashboard_data(view="overview", shop=None):
+def get_dashboard_data(view="overview", shop=None, period="this_month", from_date=None, to_date=None):
 	frappe.only_for(ROLES)
 	if view not in VIEWS:
 		frappe.throw(_("Unknown dashboard view: {0}").format(view))
 	if shop and not frappe.db.exists("Branch", shop):
 		frappe.throw(_("Shop {0} does not exist").format(shop))
 
-	ctx = Context(shop or None)
+	ctx = Context(shop or None, period, from_date, to_date)
 	data = globals()[f"_{view}"](ctx)
 	data["meta"] = {
 		"company": ctx.company,
 		"as_of": str(ctx.today),
+		"period": ctx.period,
+		"from_date": str(ctx.from_date),
+		"to_date": str(ctx.to_date),
+		"prev_from": str(ctx.prev_from),
+		"prev_to": str(ctx.prev_to),
 		"stock_note": ctx.stock_note,
 	}
 	return data
 
 
 class Context:
-	def __init__(self, shop):
+	def __init__(self, shop, period="this_month", from_date=None, to_date=None):
 		settings = frappe.get_cached_doc("Business Dashboard Setting")
 		self.settings = settings
 		self.company = settings.company or frappe.defaults.get_user_default("Company")
@@ -85,6 +101,10 @@ class Context:
 		self.today = getdate(nowdate())
 		self.month_start = get_first_day(self.today)
 		self.month_end = get_last_day(self.today)
+		self.period = period if period in PERIODS else "this_month"
+		self.from_date, self.to_date, self.prev_from, self.prev_to = resolve_period(
+			self, self.period, from_date, to_date
+		)
 		self.reorder_days = cint(settings.reorder_days) or 15
 		self.slow_days = cint(settings.slow_moving_days) or 30
 		self.dead_days = cint(settings.dead_stock_days) or 90
@@ -110,6 +130,8 @@ class Context:
 			"warehouses": self.warehouses,
 			"today": self.today,
 			"month_start": self.month_start,
+			"from_date": self.from_date,
+			"to_date": self.to_date,
 			"company_currency": frappe.get_cached_value("Company", self.company, "default_currency"),
 		}
 		self._stock = None
@@ -174,10 +196,112 @@ def pct_change(current, previous):
 	return round((current - previous) / abs(previous) * 100, 1)
 
 
-def same_period_last_month(ctx):
-	start = add_months(ctx.month_start, -1)
-	end = min(getdate(add_months(ctx.today, -1)), get_last_day(start))
-	return start, end
+def resolve_period(ctx, period, from_date, to_date):
+	"""(from, to, previous_from, previous_to) for a preset or custom range.
+
+	Calendar presets compare with the same stretch of the previous month /
+	quarter / year; other ranges compare with the same number of days just before.
+	"""
+	today = ctx.today
+	prev = None
+	if period == "today":
+		f = t = today
+	elif period == "yesterday":
+		f = t = getdate(add_days(today, -1))
+	elif period == "last_7_days":
+		f, t = getdate(add_days(today, -6)), today
+	elif period == "last_30_days":
+		f, t = getdate(add_days(today, -29)), today
+	elif period == "this_month":
+		f, t = ctx.month_start, today
+		pf = getdate(add_months(f, -1))
+		prev = (pf, min(getdate(add_months(t, -1)), getdate(get_last_day(pf))))
+	elif period == "last_month":
+		f = getdate(add_months(ctx.month_start, -1))
+		t = getdate(get_last_day(f))
+		pf = getdate(add_months(f, -1))
+		prev = (pf, getdate(get_last_day(pf)))
+	elif period == "this_quarter":
+		f, t = getdate(get_quarter_start(today)), today
+		pf = getdate(add_months(f, -3))
+		prev = (pf, min(getdate(add_months(t, -3)), getdate(add_days(f, -1))))
+	elif period == "this_fiscal_year":
+		from erpnext.accounts.utils import get_fiscal_year
+
+		f = getdate(get_fiscal_year(today, company=ctx.company)[1])
+		t = today
+		pf = getdate(add_months(f, -12))
+		prev = (pf, min(getdate(add_months(t, -12)), getdate(add_days(f, -1))))
+	else:  # custom
+		if not from_date or not to_date:
+			frappe.throw(_("Select both From Date and To Date"))
+		f, t = getdate(from_date), getdate(to_date)
+		if f > t:
+			frappe.throw(_("From Date cannot be after To Date"))
+		if date_diff(t, f) > 366 * 5:
+			frappe.throw(_("Please select a range of 5 years or less"))
+
+	if not prev:
+		days = date_diff(t, f) + 1
+		pt = getdate(add_days(f, -1))
+		prev = (getdate(add_days(pt, -(days - 1))), pt)
+	return f, t, prev[0], prev[1]
+
+
+def trend_buckets(from_date, to_date):
+	"""Bucket start dates and labels: daily up to 31 days, weekly up to ~4 months, else monthly."""
+	days = date_diff(to_date, from_date) + 1
+	if days <= 31:
+		starts = [getdate(add_days(from_date, i)) for i in range(days)]
+		return "day", starts, [d.strftime("%d %b") if days > 14 else d.strftime("%d") for d in starts]
+	if days <= 120:
+		first = getdate(add_days(from_date, -getdate(from_date).weekday()))
+		starts = []
+		d = first
+		while d <= getdate(to_date):
+			starts.append(d)
+			d = getdate(add_days(d, 7))
+		return "week", starts, [d.strftime("%d %b") for d in starts]
+	starts = []
+	d = getdate(get_first_day(from_date))
+	while d <= getdate(to_date):
+		starts.append(d)
+		d = getdate(add_months(d, 1))
+	return "month", starts, [d.strftime("%b %y") if len(starts) > 12 else d.strftime("%b") for d in starts]
+
+
+def bucket_values(from_date, to_date, daily):
+	"""Sum a {date: value} dict into the trend buckets for the range."""
+	unit, starts, labels = trend_buckets(from_date, to_date)
+	values = [0.0] * len(starts)
+	for day, value in daily.items():
+		day = getdate(day)
+		if unit == "day":
+			key = day
+		elif unit == "week":
+			key = getdate(add_days(day, -day.weekday()))
+		else:
+			key = getdate(get_first_day(day))
+		try:
+			values[starts.index(key)] += flt(value)
+		except ValueError:
+			pass
+	return {"labels": labels, "values": values, "unit": unit}
+
+
+def daily_totals(ctx, doctype, from_date=None, to_date=None):
+	rows = ctx.sql(
+		f"""select d.posting_date day, sum(d.base_net_total) amount
+		from `tab{doctype}` d
+		where {ctx.doc_cond('d')} and d.posting_date between %(f)s and %(t)s
+		group by d.posting_date""",
+		{"f": from_date or ctx.from_date, "t": to_date or ctx.to_date},
+	)
+	return {r.day: flt(r.amount) for r in rows}
+
+
+def period_trend(ctx, doctype):
+	return bucket_values(ctx.from_date, ctx.to_date, daily_totals(ctx, doctype))
 
 
 def month_list(ctx, count):
@@ -345,11 +469,11 @@ def pending_po_count(ctx):
 	)
 
 
-def top_suppliers_this_month(ctx, limit):
+def top_suppliers(ctx, limit):
 	return ctx.sql(
 		f"""select pi.supplier_name label, sum(pi.base_net_total) value
 		from `tabPurchase Invoice` pi
-		where {ctx.doc_cond('pi')} and pi.posting_date between %(month_start)s and %(today)s
+		where {ctx.doc_cond('pi')} and pi.posting_date between %(from_date)s and %(to_date)s
 		group by pi.supplier, pi.supplier_name
 		having value > 0
 		order by value desc limit {cint(limit)}"""
@@ -366,18 +490,13 @@ def _overview(ctx):
 	yesterday = add_days(ctx.today, -1)
 	yesterday_sales, _inv = sales_total(ctx, yesterday, yesterday)
 
-	month_sales, month_invoices = sales_total(ctx, ctx.month_start, ctx.today)
-	lm_start, lm_end = same_period_last_month(ctx)
-	last_month_sales, _inv = sales_total(ctx, lm_start, lm_end)
+	period_sales, period_invoices = sales_total(ctx, ctx.from_date, ctx.to_date)
+	prev_sales, _inv = sales_total(ctx, ctx.prev_from, ctx.prev_to)
+	# The monthly target always tracks the current calendar month.
+	month_sales, _inv = sales_total(ctx, ctx.month_start, ctx.today)
 
-	q_start = getdate(get_quarter_start(ctx.today))
-	q_sales, _inv = sales_total(ctx, q_start, ctx.today)
-	pq_start = getdate(add_months(q_start, -3))
-	pq_end = min(getdate(add_months(ctx.today, -3)), add_days(q_start, -1))
-	pq_sales, _inv = sales_total(ctx, pq_start, pq_end)
-
-	p_sales, p_cost = gross_profit(ctx, ctx.month_start, ctx.today)
-	lp_sales, lp_cost = gross_profit(ctx, lm_start, lm_end)
+	p_sales, p_cost = gross_profit(ctx, ctx.from_date, ctx.to_date)
+	lp_sales, lp_cost = gross_profit(ctx, ctx.prev_from, ctx.prev_to)
 	margin = round((p_sales - p_cost) / p_sales * 100, 1) if p_sales else None
 	last_margin = round((lp_sales - lp_cost) / lp_sales * 100, 1) if lp_sales else None
 
@@ -399,21 +518,21 @@ def _overview(ctx):
 	units_sold = ctx.scalar(
 		f"""select sum(sii.stock_qty) from `tabSales Invoice Item` sii
 		join `tabSales Invoice` si on si.name = sii.parent
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s"""
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s"""
 	)
 
 	target = flt(ctx.settings.monthly_sales_target)
 	days_left = date_diff(ctx.month_end, ctx.today) + 1
 
 	sales_12, labels_12 = monthly_totals(ctx, "Sales Invoice", 12)
-	sales_6, labels_6 = sales_12[-6:], labels_12[-6:]
-	purchase_6, _labels = monthly_totals(ctx, "Purchase Invoice", 6)
+	period_sales_trend = period_trend(ctx, "Sales Invoice")
+	period_purchase_trend = period_trend(ctx, "Purchase Invoice")
 
 	top_items = ctx.sql(
 		f"""select sii.item_name label, sum(sii.stock_qty) value, max(sii.stock_uom) uom
 		from `tabSales Invoice Item` sii
 		join `tabSales Invoice` si on si.name = sii.parent
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s
 		group by sii.item_code, sii.item_name
 		having value > 0
 		order by value desc limit 6"""
@@ -439,11 +558,11 @@ def _overview(ctx):
 		f"""select sii.item_group label, sum(sii.base_net_amount) value
 		from `tabSales Invoice Item` sii
 		join `tabSales Invoice` si on si.name = sii.parent
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s
 		group by sii.item_group"""
 	)
 
-	best_supplier = top_suppliers_this_month(ctx, 1)
+	best_supplier = top_suppliers(ctx, 1)
 	overdue_invoices = cint(
 		ctx.scalar(
 			f"""select count(*) from `tabSales Invoice` si
@@ -453,7 +572,13 @@ def _overview(ctx):
 	draft_journals = frappe.db.count("Journal Entry", {"docstatus": 0, "company": ctx.company})
 
 	customers = frappe.db.count("Customer", {"disabled": 0})
-	new_customers = frappe.db.count("Customer", {"disabled": 0, "creation": [">=", ctx.month_start]})
+	new_customers = cint(
+		frappe.db.sql(
+			"""select count(*) from `tabCustomer`
+			where disabled = 0 and date(creation) between %s and %s""",
+			(ctx.from_date, ctx.to_date),
+		)[0][0]
+	)
 
 	return {
 		"target": {
@@ -466,10 +591,9 @@ def _overview(ctx):
 			"today_sales": today_sales,
 			"today_change": pct_change(today_sales, yesterday_sales),
 			"today_invoices": today_invoices,
-			"month_sales": month_sales,
-			"month_change": pct_change(month_sales, last_month_sales),
-			"quarter_sales": q_sales,
-			"quarter_change": pct_change(q_sales, pq_sales),
+			"period_sales": period_sales,
+			"period_change": pct_change(period_sales, prev_sales),
+			"period_invoices": period_invoices,
 			"profit": p_sales - p_cost,
 			"margin": margin,
 			"margin_change": round(margin - last_margin, 1) if margin is not None and last_margin is not None else None,
@@ -481,7 +605,7 @@ def _overview(ctx):
 			"units_on_hand": sum(r.qty for r in in_stock),
 			"out_of_stock": len(out_of_stock_items(ctx)),
 			"units_sold": units_sold,
-			"avg_bill": month_sales / month_invoices if month_invoices else 0,
+			"avg_bill": period_sales / period_invoices if period_invoices else 0,
 		},
 		"sales_12m": {"labels": labels_12, "values": sales_12},
 		"top_items": top_items,
@@ -500,28 +624,22 @@ def _overview(ctx):
 			"best_supplier": best_supplier[0].label if best_supplier else None,
 		},
 		"sales_by_category": top_n_with_other(by_category, 4),
-		"sales_vs_purchase": {"labels": labels_6, "sales": sales_6, "purchase": purchase_6},
+		"sales_vs_purchase": {
+			"labels": period_sales_trend["labels"],
+			"sales": period_sales_trend["values"],
+			"purchase": period_purchase_trend["values"],
+			"unit": period_sales_trend["unit"],
+		},
 	}
 
 
 def _sales(ctx):
-	start_14 = add_days(ctx.today, -13)
-	daily = {
-		getdate(r.d): flt(r.amount)
-		for r in ctx.sql(
-			f"""select si.posting_date d, sum(si.base_net_total) amount
-			from `tabSales Invoice` si
-			where {ctx.doc_cond('si')} and si.posting_date between %(f)s and %(today)s
-			group by si.posting_date""",
-			{"f": start_14},
-		)
-	}
-	days_14 = [getdate(add_days(start_14, i)) for i in range(14)]
+	trend = period_trend(ctx, "Sales Invoice")
 
 	by_shop = ctx.sql(
 		f"""select si.branch label, sum(si.base_net_total) value
 		from `tabSales Invoice` si
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s
 		group by si.branch"""
 	)
 
@@ -532,7 +650,7 @@ def _sales(ctx):
 		from `tabSales Invoice Payment` sip
 		join `tabSales Invoice` si on si.name = sip.parent
 		where {ctx.doc_cond('si')} and si.is_pos = 1
-			and si.posting_date between %(month_start)s and %(today)s
+			and si.posting_date between %(from_date)s and %(to_date)s
 		group by sip.mode_of_payment"""
 	):
 		modes[r.label] += flt(r.value)
@@ -540,14 +658,14 @@ def _sales(ctx):
 		f"""select pe.mode_of_payment label, sum(pe.base_received_amount) value
 		from `tabPayment Entry` pe
 		where {ctx.doc_cond('pe')} and pe.payment_type = 'Receive' and pe.party_type = 'Customer'
-			and pe.posting_date between %(month_start)s and %(today)s
+			and pe.posting_date between %(from_date)s and %(to_date)s
 		group by pe.mode_of_payment"""
 	):
 		modes[r.label] += flt(r.value)
 	credit = ctx.scalar(
 		f"""select sum({outstanding('si')}) from `tabSales Invoice` si
 		where {ctx.doc_cond('si')} and si.is_return = 0 and si.outstanding_amount > 0
-			and si.posting_date between %(month_start)s and %(today)s"""
+			and si.posting_date between %(from_date)s and %(to_date)s"""
 	)
 	if credit:
 		modes[_("Credit")] += credit
@@ -556,29 +674,23 @@ def _sales(ctx):
 	top_customers = ctx.sql(
 		f"""select si.customer_name label, sum(si.base_net_total) value
 		from `tabSales Invoice` si
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s
 		group by si.customer, si.customer_name
 		having value > 0
 		order by value desc limit 5"""
 	)
 
-	# Average sales per weekday over the last 12 full weeks (ending yesterday).
-	wk_start = add_days(ctx.today, -84)
-	per_day = {
-		getdate(r.d): flt(r.amount)
-		for r in ctx.sql(
-			f"""select si.posting_date d, sum(si.base_net_total) amount
-			from `tabSales Invoice` si
-			where {ctx.doc_cond('si')} and si.posting_date between %(f)s and %(t)s
-			group by si.posting_date""",
-			{"f": wk_start, "t": add_days(ctx.today, -1)},
-		)
-	}
-	weekday_totals = [0.0] * 7
-	for i in range(84):
-		d = getdate(add_days(wk_start, i))
+	# Average sales per weekday: over the selected range when it spans 4+ weeks,
+	# otherwise over the 12 weeks ending on the range's last day.
+	wk_to = ctx.to_date
+	wk_from = ctx.from_date if date_diff(wk_to, ctx.from_date) >= 27 else getdate(add_days(wk_to, -83))
+	per_day = daily_totals(ctx, "Sales Invoice", wk_from, wk_to)
+	weekday_totals, weekday_counts = [0.0] * 7, [0] * 7
+	for i in range(date_diff(wk_to, wk_from) + 1):
+		d = getdate(add_days(wk_from, i))
 		weekday_totals[d.weekday()] += per_day.get(d, 0.0)
-	weekday_avg = [round(v / 12, 2) for v in weekday_totals]
+		weekday_counts[d.weekday()] += 1
+	weekday_avg = [round(t / c, 2) if c else 0 for t, c in zip(weekday_totals, weekday_counts)]
 
 	def returns_and_discounts(f, t):
 		row = ctx.sql(
@@ -608,9 +720,8 @@ def _sales(ctx):
 			"discounts_pct": round(discount / (gross + discount) * 100, 1) if gross + discount else None,
 		}
 
-	rd = returns_and_discounts(ctx.month_start, ctx.today)
-	lm_start, lm_end = same_period_last_month(ctx)
-	last_rd = returns_and_discounts(lm_start, lm_end)
+	rd = returns_and_discounts(ctx.from_date, ctx.to_date)
+	last_rd = returns_and_discounts(ctx.prev_from, ctx.prev_to)
 	if rd["discounts_pct"] is not None and last_rd["discounts_pct"] is not None:
 		rd["discount_trend"] = round(rd["discounts_pct"] - last_rd["discounts_pct"], 1)
 	else:
@@ -642,11 +753,16 @@ def _sales(ctx):
 		r.days = date_diff(ctx.today, r.last_bought)
 
 	return {
-		"daily_14": {"labels": [d.strftime("%d") for d in days_14], "values": [daily.get(d, 0.0) for d in days_14]},
+		"trend": trend,
 		"by_shop": top_n_with_other(by_shop, 4),
 		"payment_modes": payment_modes,
 		"top_customers": top_customers,
-		"weekday_avg": {"labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "values": weekday_avg},
+		"weekday_avg": {
+			"labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+			"values": weekday_avg,
+			"from_date": str(wk_from),
+			"to_date": str(wk_to),
+		},
 		"returns_discounts": rd,
 		"stopped_customers": stopped,
 	}
@@ -740,12 +856,12 @@ def _stock(ctx):
 
 
 def _profit(ctx):
-	sales_12, labels_12 = monthly_totals(ctx, "Sales Invoice", 12)
-	purchase_12, _labels = monthly_totals(ctx, "Purchase Invoice", 12)
+	sales_trend = period_trend(ctx, "Sales Invoice")
+	purchase_trend = period_trend(ctx, "Purchase Invoice")
 
 	month_lines = f"""from `tabSales Invoice Item` sii
 		join `tabSales Invoice` si on si.name = sii.parent
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s"""
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s"""
 
 	margin_by_category = [
 		{"label": r.label, "value": round((flt(r.sales) - flt(r.cost)) / flt(r.sales) * 100, 1), "sales": flt(r.sales)}
@@ -769,7 +885,7 @@ def _profit(ctx):
 		join `tabAccount` acc on acc.name = gle.account
 		where {gl_cond} and acc.root_type = 'Expense'
 			and coalesce(acc.account_type, '') not in %(skip)s
-			and gle.posting_date between %(month_start)s and %(today)s
+			and gle.posting_date between %(from_date)s and %(to_date)s
 		group by acc.name, acc.account_name""",
 		{"skip": NON_OPERATING_EXPENSE_TYPES},
 	)
@@ -811,7 +927,7 @@ def _profit(ctx):
 	]
 
 	cash_cond = gl_cond + """ and acc.account_type in ('Cash', 'Bank')
-		and gle.posting_date between %(month_start)s and %(today)s
+		and gle.posting_date between %(from_date)s and %(to_date)s
 		and not (gle.voucher_type = 'Payment Entry' and gle.voucher_no in (
 			select name from `tabPayment Entry` where payment_type = 'Internal Transfer'))"""
 	cash = ctx.sql(
@@ -822,15 +938,20 @@ def _profit(ctx):
 
 	tax_on_sales = ctx.scalar(
 		f"""select sum(si.base_total_taxes_and_charges) from `tabSales Invoice` si
-		where {ctx.doc_cond('si')} and si.posting_date between %(month_start)s and %(today)s"""
+		where {ctx.doc_cond('si')} and si.posting_date between %(from_date)s and %(to_date)s"""
 	)
 	tax_on_purchases = ctx.scalar(
 		f"""select sum(pi.base_total_taxes_and_charges) from `tabPurchase Invoice` pi
-		where {ctx.doc_cond('pi')} and pi.posting_date between %(month_start)s and %(today)s"""
+		where {ctx.doc_cond('pi')} and pi.posting_date between %(from_date)s and %(to_date)s"""
 	)
 
 	return {
-		"sales_vs_purchase": {"labels": labels_12, "sales": sales_12, "purchase": purchase_12},
+		"sales_vs_purchase": {
+			"labels": sales_trend["labels"],
+			"sales": sales_trend["values"],
+			"purchase": purchase_trend["values"],
+			"unit": sales_trend["unit"],
+		},
 		"margin_by_category": margin_by_category,
 		"expenses": top_n_with_other(expenses, 4),
 		"dues_ageing": {"labels": ["0–30", "31–60", "61–90", "90+"], "values": dues},
@@ -850,14 +971,13 @@ def _profit(ctx):
 
 
 def _parties(ctx):
-	months = month_list(ctx, 6)
 	new_rows = frappe.db.sql(
-		"""select year(creation) y, month(creation) m, count(*) n from `tabCustomer`
-		where creation >= %s group by y, m""",
-		months[0],
+		"""select date(creation) day, count(*) n from `tabCustomer`
+		where date(creation) between %s and %s group by date(creation)""",
+		(ctx.from_date, ctx.to_date),
 		as_dict=True,
 	)
-	new_by_month = {(r.y, r.m): cint(r.n) for r in new_rows}
+	new_customers = bucket_values(ctx.from_date, ctx.to_date, {r.day: r.n for r in new_rows})
 
 	groups = frappe.db.sql(
 		"""select customer_group label, count(*) value from `tabCustomer`
@@ -904,12 +1024,9 @@ def _parties(ctx):
 		r.days_late = max(date_diff(ctx.today, r.expected), 0) if r.expected else 0
 
 	return {
-		"new_customers": {
-			"labels": [m.strftime("%b") for m in months],
-			"values": [new_by_month.get((m.year, m.month), 0) for m in months],
-		},
+		"new_customers": new_customers,
 		"customer_types": top_n_with_other(groups, 3),
-		"top_suppliers": top_suppliers_this_month(ctx, 5),
+		"top_suppliers": top_suppliers(ctx, 5),
 		"payable": payable,
 		"to_chase": to_chase,
 		"due_this_week": due_week,

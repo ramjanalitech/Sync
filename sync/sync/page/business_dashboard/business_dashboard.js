@@ -12,6 +12,17 @@ frappe.pages["business-dashboard"].on_page_load = function (wrapper) {
 
 const BD_API = "sync.sync.page.business_dashboard.business_dashboard";
 const BD_COLORS = ["#2f6fe4", "#17a673", "#e3a02f", "#dc5a52", "#8e6fd8", "#64748b"];
+const BD_PERIODS = [
+	{ value: "today", label: __("Today"), compare: __("vs yesterday") },
+	{ value: "yesterday", label: __("Yesterday"), compare: __("vs day before") },
+	{ value: "last_7_days", label: __("Last 7 days"), compare: __("vs previous 7 days") },
+	{ value: "last_30_days", label: __("Last 30 days"), compare: __("vs previous 30 days") },
+	{ value: "this_month", label: __("This month"), compare: __("vs same days last month") },
+	{ value: "last_month", label: __("Last month"), compare: __("vs month before") },
+	{ value: "this_quarter", label: __("This quarter"), compare: __("vs last quarter") },
+	{ value: "this_fiscal_year", label: __("This financial year"), compare: __("vs last year") },
+	{ value: "custom", label: __("Custom range"), compare: __("vs previous period") },
+];
 const BD_VIEWS = [
 	{ key: "overview", label: __("Overview"), icon: "▦" },
 	{ key: "sales", label: __("Sales"), icon: "🧾" },
@@ -27,6 +38,11 @@ class BusinessDashboard {
 		this.view = localStorage.getItem("bd_view") || "overview";
 		if (!BD_VIEWS.some((v) => v.key === this.view)) this.view = "overview";
 		this.shop = "";
+		this.period = localStorage.getItem("bd_period") || "this_month";
+		if (!BD_PERIODS.some((p) => p.value === this.period)) this.period = "this_month";
+		this.from_date = localStorage.getItem("bd_from") || "";
+		this.to_date = localStorage.getItem("bd_to") || "";
+		if (this.period === "custom" && !(this.from_date && this.to_date)) this.period = "this_month";
 		this.hidden = localStorage.getItem("bd_hide") === "1";
 		this.cache = {};
 		this.symbol = "₹";
@@ -46,6 +62,7 @@ class BusinessDashboard {
 			if (f.currency && window.get_currency_symbol) {
 				this.symbol = get_currency_symbol(f.currency) || f.currency;
 			}
+			this.setup_period_filter();
 			this.setup_shop_filter(f.shops || []);
 			this.load();
 		});
@@ -65,6 +82,87 @@ class BusinessDashboard {
 				this.load();
 			},
 		});
+	}
+
+	setup_period_filter() {
+		this.period_field = this.page.add_field({
+			fieldname: "period",
+			label: __("Period"),
+			fieldtype: "Select",
+			options: BD_PERIODS.map((p) => ({ label: p.label, value: p.value })),
+			default: this.period,
+			change: () => {
+				const value = this.period_field.get_value();
+				if (!value || value === this.period) return;
+				this.period = value;
+				localStorage.setItem("bd_period", value);
+				// Custom keeps the dates on screen; presets are resolved by the server.
+				if (value !== "custom") this.load();
+				else if (this.from_date && this.to_date) this.load();
+			},
+		});
+		const date_field = (fieldname, label) =>
+			this.page.add_field({
+				fieldname,
+				label,
+				fieldtype: "Date",
+				default: this[fieldname] || undefined,
+				change: () => {
+					const value = this[`${fieldname}_field`].get_value() || "";
+					if (value === this[fieldname]) return; // set by us after a load
+					this[fieldname] = value;
+					if (!this.from_date || !this.to_date) return;
+					if (this.from_date > this.to_date) {
+						frappe.show_alert({ message: __("From Date cannot be after To Date"), indicator: "orange" });
+						return;
+					}
+					localStorage.setItem("bd_from", this.from_date);
+					localStorage.setItem("bd_to", this.to_date);
+					this.period = "custom";
+					localStorage.setItem("bd_period", "custom");
+					this.period_field.set_value("custom");
+					this.load();
+				},
+			});
+		this.from_date_field = date_field("from_date", __("From Date"));
+		this.to_date_field = date_field("to_date", __("To Date"));
+	}
+
+	/** Show the range the server actually used in the date fields, without reloading. */
+	sync_dates(meta) {
+		if (!meta.from_date || !this.from_date_field) return;
+		this.from_date = meta.from_date;
+		this.to_date = meta.to_date;
+		this.from_date_field.set_value(meta.from_date);
+		this.to_date_field.set_value(meta.to_date);
+	}
+
+	period_label() {
+		const meta = this.meta || {};
+		if (this.period === "custom" && meta.from_date) {
+			return meta.from_date === meta.to_date
+				? frappe.datetime.str_to_user(meta.from_date)
+				: `${frappe.datetime.str_to_user(meta.from_date)} – ${frappe.datetime.str_to_user(meta.to_date)}`;
+		}
+		return (BD_PERIODS.find((p) => p.value === this.period) || {}).label || "";
+	}
+
+	compare_label() {
+		const meta = this.meta || {};
+		const p = BD_PERIODS.find((p) => p.value === this.period) || {};
+		const range = meta.prev_from
+			? `${frappe.datetime.str_to_user(meta.prev_from)} – ${frappe.datetime.str_to_user(meta.prev_to)}`
+			: "";
+		return `<span title="${this.esc(range)}">${p.compare || ""}</span>`;
+	}
+
+	/** Card title with the period it covers. */
+	pt(title) {
+		return `${title} <span class="bd-period">· ${this.esc(this.period_label())}</span>`;
+	}
+
+	trend_unit(unit) {
+		return { day: __("daily"), week: __("weekly"), month: __("monthly") }[unit] || "";
 	}
 
 	setup_actions() {
@@ -100,13 +198,23 @@ class BusinessDashboard {
 	}
 
 	load() {
-		const key = `${this.view}|${this.shop}`;
+		const custom = this.period === "custom";
+		const key = [this.view, this.shop, this.period, custom ? this.from_date : "", custom ? this.to_date : ""].join("|");
 		if (this.cache[key]) return this.render(this.cache[key]);
 
 		this.$view.html(`<div class="bd-loading">${__("Loading…")}</div>`);
 		const view = this.view;
 		frappe
-			.call({ method: `${BD_API}.get_dashboard_data`, args: { view, shop: this.shop } })
+			.call({
+				method: `${BD_API}.get_dashboard_data`,
+				args: {
+					view,
+					shop: this.shop,
+					period: this.period,
+					from_date: custom ? this.from_date : null,
+					to_date: custom ? this.to_date : null,
+				},
+			})
 			.then((r) => {
 				this.cache[key] = r.message;
 				if (view === this.view) this.render(r.message);
@@ -116,6 +224,8 @@ class BusinessDashboard {
 
 	render(data) {
 		const meta = data.meta || {};
+		this.meta = meta;
+		this.sync_dates(meta);
 		this.page.set_title_sub(
 			`<span class="text-muted small">${frappe.utils.escape_html(meta.company || "")} · ${__(
 				"as of"
@@ -190,8 +300,11 @@ class BusinessDashboard {
 							title="${this.esc(label)}: ${this.esc(fmt(s[i]))}"></div>`;
 					})
 					.join("");
+				// Thin out axis labels when there are many bars; tooltips keep the full label.
+				const step = Math.ceil(labels.length / 12);
+				const show = i % step === 0;
 				return `<div class="bd-bar-col"><div class="bd-bar-track">${bars}</div>
-					<div class="bd-bar-label">${this.esc(label)}</div></div>`;
+					<div class="bd-bar-label">${show ? this.esc(label) : "&nbsp;"}</div></div>`;
 			})
 			.join("");
 		return `<div class="bd-bars bd-sensitive-chart" style="height:${height}px">${cols}</div>`;
@@ -295,18 +408,21 @@ class BusinessDashboard {
 
 		const kpis = [
 			this.kpi(
-				__("Today's sales"),
-				this.money(k.today_sales),
-				`${this.change(k.today_change)} ${__("vs yesterday")} · ${k.today_invoices} ${__("invoices")}`
+				this.pt(__("Sales")),
+				this.money(k.period_sales),
+				`${this.change(k.period_change)} ${this.compare_label()} · ${this.num(k.period_invoices)} ${__(
+					"invoices"
+				)}`
 			),
-			this.kpi(__("This month"), this.money(k.month_sales), `${this.change(k.month_change)} ${__("vs last month")}`),
+			this.period === "today"
+				? ""
+				: this.kpi(
+						__("Today's sales"),
+						this.money(k.today_sales),
+						`${this.change(k.today_change)} ${__("vs yesterday")} · ${k.today_invoices} ${__("invoices")}`
+				  ),
 			this.kpi(
-				__("This quarter"),
-				this.money(k.quarter_sales),
-				`${this.change(k.quarter_change)} ${__("vs last quarter")}`
-			),
-			this.kpi(
-				__("Profit (month)"),
+				this.pt(__("Profit")),
 				this.money(k.profit),
 				k.margin === null
 					? ""
@@ -320,13 +436,13 @@ class BusinessDashboard {
 				this.money(k.stock_value),
 				k.retail_value ? `${__("Retail value")} ${this.money(k.retail_value)}` : ""
 			),
-			this.kpi(__("Customers"), this.num(k.customers), `+${this.num(k.new_customers)} ${__("new this month")}`),
+			this.kpi(__("Customers"), this.num(k.customers), `+${this.num(k.new_customers)} ${__("new in period")}`),
 			this.kpi(
 				__("Items in stock"),
 				this.num(k.items_in_stock),
 				`${this.num(k.units_on_hand)} ${__("units on hand")} · ${k.out_of_stock} ${__("out of stock")}`
 			),
-			this.kpi(__("Units sold (month)"), this.num(k.units_sold), `${__("Avg bill")} ${this.money(k.avg_bill)}`),
+			this.kpi(this.pt(__("Units sold")), this.num(k.units_sold), `${__("Avg bill")} ${this.money(k.avg_bill)}`),
 		].join("");
 
 		const slow_days = d.slow_days;
@@ -356,7 +472,7 @@ class BusinessDashboard {
 					note: this.symbol,
 				})}
 				${this.card(
-					__("Top selling items (this month)"),
+					this.pt(__("Top selling items")),
 					this.progress(d.top_items, (r) => `${this.num(r.value)} ${this.esc(r.uom || "")}`)
 				)}
 				${slow}
@@ -379,16 +495,20 @@ class BusinessDashboard {
 						[__("Low stock items (reorder)"), a.low_stock, a.low_stock ? "bd-bad" : ""],
 						[__("Purchase orders pending"), this.link(a.pending_pos, "purchase-order?status=To%20Receive%20and%20Bill")],
 						[__("Unposted journal entries"), this.link(a.draft_journals, "journal-entry?docstatus=0")],
-						[__("Best supplier this month"), this.esc(a.best_supplier || "—")],
+						[`${__("Best supplier")} <span class="bd-period">· ${this.esc(this.period_label())}</span>`, this.esc(a.best_supplier || "—")],
 					])
 				)}
-				${this.card(__("Sales by category"), this.pie(d.sales_by_category, { fmt: (v) => this.amount(v) }))}
+				${this.card(this.pt(__("Sales by category")), this.pie(d.sales_by_category, { fmt: (v) => this.amount(v) }))}
 				${this.card(
-					__("Sales vs purchase"),
+					this.pt(__("Sales vs purchase")),
 					this.bars(d.sales_vs_purchase.labels, [d.sales_vs_purchase.sales, d.sales_vs_purchase.purchase], {
 						colors: [BD_COLORS[0], BD_COLORS[2]],
 					}),
-					{ note: `${this.symbol} · ${__("blue sales, orange purchase")}` }
+					{
+						note: `${this.symbol} ${this.trend_unit(d.sales_vs_purchase.unit)} · ${__(
+							"blue sales, orange purchase"
+						)}`,
+					}
 				)}
 			</div>`;
 	}
@@ -425,24 +545,28 @@ class BusinessDashboard {
 		const rd = d.returns_discounts;
 		const pct = (v) => (v === null ? "" : ` · ${this.num(v, 1)}%`);
 		return `<div class="bd-grid bd-grid-3">
-			${this.card(__("Daily sales – last 14 days"), this.bars(d.daily_14.labels, [d.daily_14.values]), {
-				note: this.symbol,
+			${this.card(this.pt(__("Sales trend")), this.bars(d.trend.labels, [d.trend.values]), {
+				note: `${this.symbol} ${this.trend_unit(d.trend.unit)}`,
 			})}
-			${this.card(__("Sales by shop (month)"), this.pie(d.by_shop, { donut: false, fmt: (v) => this.amount(v) }))}
-			${this.card(__("Payment mode (month)"), this.pie(d.payment_modes, { fmt: (v) => this.amount(v) }))}
-			${this.card(__("Top 5 customers (month)"), this.progress(d.top_customers, (r) => this.money(r.value)))}
+			${this.card(this.pt(__("Sales by shop")), this.pie(d.by_shop, { donut: false, fmt: (v) => this.amount(v) }))}
+			${this.card(this.pt(__("Payment mode")), this.pie(d.payment_modes, { fmt: (v) => this.amount(v) }))}
+			${this.card(this.pt(__("Top 5 customers")), this.progress(d.top_customers, (r) => this.money(r.value)))}
 			${this.card(
 				__("Average sales by weekday"),
 				this.bars(d.weekday_avg.labels, [d.weekday_avg.values]),
-				{ note: `${this.symbol} · ${__("last 12 weeks")}` }
+				{
+					note: `${this.symbol} · ${frappe.datetime.str_to_user(d.weekday_avg.from_date)} – ${frappe.datetime.str_to_user(
+						d.weekday_avg.to_date
+					)}`,
+				}
 			)}
 			${this.card(
-				__("Returns & discounts (month)"),
+				this.pt(__("Returns & discounts")),
 				this.kv([
 					[__("Sales returns"), `${this.money(rd.returns)}${pct(rd.returns_pct)}`],
 					[__("Discounts given"), `${this.money(rd.discounts)}${pct(rd.discounts_pct)}`],
 					[
-						__("Discount trend vs last month"),
+						`${__("Discount trend")} ${this.compare_label()}`,
 						this.change(rd.discount_trend, { suffix: " pts", invert: true }),
 					],
 				])
@@ -464,7 +588,8 @@ class BusinessDashboard {
 
 	view_stock(d) {
 		const p = d.problems;
-		return `<div class="bd-grid bd-grid-3">
+		return `<div class="bd-note-stock">${__("Stock shows the position as of today; the period filter does not apply here.")}</div>
+		<div class="bd-grid bd-grid-3">
 			${this.card(__("Stock value by category"), this.pie(d.value_by_category, { fmt: (v) => this.amount(v) }))}
 			${this.card(__("Stock ageing"), this.bars(d.ageing.labels, [d.ageing.values]), {
 				note: `${__("days since received")} · ${this.symbol}`,
@@ -508,26 +633,30 @@ class BusinessDashboard {
 		const g = d.gst;
 		return `<div class="bd-grid bd-grid-3">
 			${this.card(
-				__("Sales vs purchase"),
+				this.pt(__("Sales vs purchase")),
 				this.bars(d.sales_vs_purchase.labels, [d.sales_vs_purchase.sales, d.sales_vs_purchase.purchase], {
 					colors: [BD_COLORS[0], BD_COLORS[2]],
 				}),
-				{ note: `${this.symbol} · ${__("blue sales, orange purchase")}` }
+				{
+					note: `${this.symbol} ${this.trend_unit(d.sales_vs_purchase.unit)} · ${__(
+						"blue sales, orange purchase"
+					)}`,
+				}
 			)}
 			${this.card(
-				__("Profit margin by category (month)"),
+				this.pt(__("Profit margin by category")),
 				this.progress(
 					d.margin_by_category.map((r) => ({ ...r, value: Math.max(r.value, 0), raw: r.value })),
 					(r) => `<span class="${r.raw < 0 ? "bd-bad" : ""}">${this.num(r.raw, 1)}%</span>`
 				)
 			)}
-			${this.card(__("Expense breakdown (month)"), this.pie(d.expenses, { fmt: (v) => this.amount(v) }))}
-			${this.card(__("Customer dues ageing"), this.bars(d.dues_ageing.labels, [d.dues_ageing.values]), {
+			${this.card(this.pt(__("Expense breakdown")), this.pie(d.expenses, { fmt: (v) => this.amount(v) }))}
+			${this.card(`${__("Customer dues ageing")} <span class="bd-period">· ${__("as of today")}</span>`, this.bars(d.dues_ageing.labels, [d.dues_ageing.values]), {
 				note: `${__("days")} · ${this.symbol}`,
 			})}
-			${this.card(__("Top items by profit (month)"), this.progress(d.top_profit_items, (r) => this.money(r.value)))}
+			${this.card(this.pt(__("Top items by profit")), this.progress(d.top_profit_items, (r) => this.money(r.value)))}
 			${this.card(
-				__("Items sold below cost (month)"),
+				this.pt(__("Items sold below cost")),
 				this.table(
 					[__("Item"), __("Cost"), __("Sold at"), __("Loss")],
 					d.below_cost.map((r) => [
@@ -539,7 +668,7 @@ class BusinessDashboard {
 				)
 			)}
 			${this.card(
-				__("Cash flow (month)"),
+				this.pt(__("Cash flow")),
 				this.kv([
 					[__("Money in"), this.money(cf.in)],
 					[__("Money out"), this.money(cf.out)],
@@ -547,7 +676,7 @@ class BusinessDashboard {
 				])
 			)}
 			${this.card(
-				__("Tax / GST summary (month)"),
+				this.pt(__("Tax / GST summary")),
 				this.kv([
 					[__("Collected on sales"), this.money(g.collected)],
 					[__("Paid on purchases"), this.money(g.paid)],
@@ -560,11 +689,12 @@ class BusinessDashboard {
 	view_parties(d) {
 		return `<div class="bd-grid bd-grid-3">
 			${this.card(
-				__("New customers per month"),
-				this.bars(d.new_customers.labels, [d.new_customers.values], { fmt: (v) => this.num(v) })
+				this.pt(__("New customers")),
+				this.bars(d.new_customers.labels, [d.new_customers.values], { fmt: (v) => this.num(v) }),
+				{ note: this.trend_unit(d.new_customers.unit) }
 			)}
 			${this.card(__("Customer type"), this.pie(d.customer_types, { donut: false, fmt: (v) => `${v}` }))}
-			${this.card(__("Top suppliers by purchase (month)"), this.progress(d.top_suppliers, (r) => this.money(r.value)))}
+			${this.card(this.pt(__("Top suppliers by purchase")), this.progress(d.top_suppliers, (r) => this.money(r.value)))}
 			${this.card(__("Amount payable to suppliers"), this.progress(d.payable, (r) => this.money(r.value)))}
 			${this.card(
 				__("Customers to chase (overdue)"),
