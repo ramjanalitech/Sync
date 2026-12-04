@@ -480,6 +480,37 @@ def top_suppliers(ctx, limit):
 	)
 
 
+def payment_mode_totals(ctx):
+	"""Money received in the period by mode: POS payments + customer receipts,
+	plus the unpaid balance of the period's bills as "Credit"."""
+	modes = defaultdict(float)
+	for r in ctx.sql(
+		f"""select sip.mode_of_payment label, sum(sip.base_amount) value
+		from `tabSales Invoice Payment` sip
+		join `tabSales Invoice` si on si.name = sip.parent
+		where {ctx.doc_cond('si')} and si.is_pos = 1
+			and si.posting_date between %(from_date)s and %(to_date)s
+		group by sip.mode_of_payment"""
+	):
+		modes[r.label] += flt(r.value)
+	for r in ctx.sql(
+		f"""select pe.mode_of_payment label, sum(pe.base_received_amount) value
+		from `tabPayment Entry` pe
+		where {ctx.doc_cond('pe')} and pe.payment_type = 'Receive' and pe.party_type = 'Customer'
+			and pe.posting_date between %(from_date)s and %(to_date)s
+		group by pe.mode_of_payment"""
+	):
+		modes[r.label] += flt(r.value)
+	credit = ctx.scalar(
+		f"""select sum({outstanding('si')}) from `tabSales Invoice` si
+		where {ctx.doc_cond('si')} and si.is_return = 0 and si.outstanding_amount > 0
+			and si.posting_date between %(from_date)s and %(to_date)s"""
+	)
+	if credit:
+		modes[_("Credit")] += credit
+	return [{"label": k, "value": v} for k, v in modes.items()]
+
+
 # ---------------------------------------------------------------------------
 # Views
 # ---------------------------------------------------------------------------
@@ -643,33 +674,7 @@ def _sales(ctx):
 		group by si.branch"""
 	)
 
-	# Payment mode: POS payments + customer receipts this month; unpaid balance of this month's bills = credit.
-	modes = defaultdict(float)
-	for r in ctx.sql(
-		f"""select sip.mode_of_payment label, sum(sip.base_amount) value
-		from `tabSales Invoice Payment` sip
-		join `tabSales Invoice` si on si.name = sip.parent
-		where {ctx.doc_cond('si')} and si.is_pos = 1
-			and si.posting_date between %(from_date)s and %(to_date)s
-		group by sip.mode_of_payment"""
-	):
-		modes[r.label] += flt(r.value)
-	for r in ctx.sql(
-		f"""select pe.mode_of_payment label, sum(pe.base_received_amount) value
-		from `tabPayment Entry` pe
-		where {ctx.doc_cond('pe')} and pe.payment_type = 'Receive' and pe.party_type = 'Customer'
-			and pe.posting_date between %(from_date)s and %(to_date)s
-		group by pe.mode_of_payment"""
-	):
-		modes[r.label] += flt(r.value)
-	credit = ctx.scalar(
-		f"""select sum({outstanding('si')}) from `tabSales Invoice` si
-		where {ctx.doc_cond('si')} and si.is_return = 0 and si.outstanding_amount > 0
-			and si.posting_date between %(from_date)s and %(to_date)s"""
-	)
-	if credit:
-		modes[_("Credit")] += credit
-	payment_modes = top_n_with_other([{"label": k, "value": v} for k, v in modes.items()], 4)
+	payment_modes = top_n_with_other(payment_mode_totals(ctx), 4)
 
 	top_customers = ctx.sql(
 		f"""select si.customer_name label, sum(si.base_net_total) value

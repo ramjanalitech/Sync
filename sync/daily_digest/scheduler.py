@@ -6,6 +6,7 @@ from sync.daily_digest.report import (
     execute_standard_report,
     apply_selected_columns,
 )
+from sync.daily_digest.inventory_summary import get_inventory_summary
 from sync.daily_digest.stock_summary import get_stock_summary
 from sync.daily_digest.purchase_summary import get_purchase_summary
 from sync.daily_digest.receivables import get_receivables
@@ -26,6 +27,7 @@ CUSTOM_REPORTS = {
     "Sales Summary": get_sales_summary,
     "Receivables": get_receivables,
     "Stock Summary": get_stock_summary,
+    "Inventory Summary": get_inventory_summary,
     "Purchase Summary": get_purchase_summary,
     "Payment Collection": get_payment_collection,
     "Daily Sales Invoice List": get_daily_sales_invoice_list,
@@ -233,6 +235,7 @@ def build_digest(company, from_date, to_date, report_rows):
                 "receivables",
                 "stock_summary",
                 "purchase_summary",
+                "inventory_summary",
             ):
 
                 report_data = apply_selected_columns(

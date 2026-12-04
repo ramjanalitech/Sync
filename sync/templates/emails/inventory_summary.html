@@ -1,0 +1,631 @@
+
+<style>
+
+    .inv-title {
+        background-color: #164e63;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .inv-summary {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 8px;
+        margin-bottom: 12px;
+    }
+
+    .inv-card {
+        width: 25%;
+        padding: 15px;
+        text-align: center;
+        border: none !important;
+        border-radius: 6px;
+    }
+
+    .inv-label {
+        font-size: 11px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .inv-value {
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    .inv-blue {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .inv-green {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .inv-red {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .inv-orange {
+        background-color: #ffedd5;
+        color: #c2410c;
+    }
+
+    .inv-subtitle {
+        background-color: #164e63;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: bold;
+        padding: 9px;
+        margin-top: 15px;
+        page-break-after: avoid;
+    }
+
+    .inv-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10px;
+    }
+
+    .inv-table th {
+        background-color: #cffafe !important;
+        color: #164e63 !important;
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+    }
+
+    .inv-table td {
+        padding: 7px;
+        border: 1px solid #dbe4ee;
+    }
+
+    .inv-table tbody tr:nth-child(even) {
+        background-color: #f0f9ff;
+    }
+
+    .inv-table thead {
+        display: table-header-group;
+    }
+
+    .inv-table tr {
+        page-break-inside: avoid;
+    }
+
+    .inv-total td {
+        background-color: #164e63 !important;
+        color: #ffffff !important;
+        font-weight: bold;
+    }
+
+    .inv-positive {
+        color: #15803d;
+        font-weight: bold;
+    }
+
+    .inv-negative {
+        color: #dc2626;
+        font-weight: bold;
+    }
+
+    .inv-amount {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .inv-empty {
+        background-color: #dcfce7;
+        color: #166534;
+        padding: 12px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+</style>
+
+
+<div class="inv-title">
+    INVENTORY SUMMARY
+</div>
+
+<div style="
+    text-align: center;
+    color: #64748b;
+    font-size: 11px;
+">
+    Report Date:
+    {{ frappe.utils.formatdate(
+        section.report_date, "dd-MM-yyyy"
+    ) }}
+</div>
+
+
+<!-- Summary Cards -->
+
+<table class="inv-summary">
+
+    <tr>
+
+        <td class="inv-card inv-blue">
+
+            <div class="inv-label">
+                TOTAL STOCK VALUE
+            </div>
+
+            <div class="inv-value">
+                {{ section.current_value }}
+            </div>
+
+        </td>
+
+
+        <td class="inv-card
+            {% if section.stock_change_amount >= 0 %}
+                inv-green
+            {% else %}
+                inv-red
+            {% endif %}
+        ">
+
+            <div class="inv-label">
+                STOCK VALUE CHANGE TODAY
+            </div>
+
+            <div class="inv-value">
+                {{ section.stock_change }}
+            </div>
+
+            <div style="font-size: 11px;">
+                {{ section.change_percentage }}%
+            </div>
+
+        </td>
+
+
+        <td class="inv-card inv-red">
+
+            <div class="inv-label">
+                DEAD STOCK
+                ({{ section.dead_stock_days }}+ DAYS)
+            </div>
+
+            <div class="inv-value">
+                {{ section.dead_stock_value }}
+            </div>
+
+            <div style="font-size: 11px;">
+                {{ section.dead_stock_count }} Items
+            </div>
+
+        </td>
+
+
+        <td class="inv-card inv-orange">
+
+            <div class="inv-label">
+                AGED STOCK
+                (ABOVE {{ section.ageing_threshold }} DAYS)
+            </div>
+
+            <div class="inv-value">
+                {{ section.aged_stock_value }}
+            </div>
+
+            <div style="font-size: 11px;">
+                {{ section.aged_stock_count }} Items
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<!-- Warehouse Valuation -->
+
+<div class="inv-subtitle">
+    WAREHOUSE-WISE STOCK VALUATION
+</div>
+
+<table class="inv-table">
+
+    <thead>
+
+        <tr>
+            <th>Warehouse</th>
+            <th>Opening Value</th>
+            <th>Current Value</th>
+            <th>Change Today</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.warehouse_rows %}
+
+        <tr>
+
+            <td>{{ row.warehouse }}</td>
+
+            <td class="inv-amount">
+                {{ row.opening_value }}
+            </td>
+
+            <td class="inv-amount">
+                {{ row.current_value }}
+            </td>
+
+            <td class="inv-amount
+                {% if row.change_amount >= 0 %}
+                    inv-positive
+                {% else %}
+                    inv-negative
+                {% endif %}
+            ">
+                {{ row.change }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+        <tr class="inv-total">
+
+            <td>TOTAL</td>
+
+            <td class="inv-amount">
+                {{ section.opening_value }}
+            </td>
+
+            <td class="inv-amount">
+                {{ section.current_value }}
+            </td>
+
+            <td class="inv-amount">
+                {{ section.stock_change }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+
+<!-- Inventory Movement -->
+
+<div class="inv-subtitle">
+    TODAY'S INVENTORY MOVEMENT
+</div>
+
+<table class="inv-summary">
+
+    <tr>
+
+        <td class="inv-card inv-green"
+            style="width: 50%;">
+
+            <div class="inv-label">
+                TOTAL INWARD VALUE
+            </div>
+
+            <div class="inv-value">
+                {{ section.inward_value }}
+            </div>
+
+        </td>
+
+
+        <td class="inv-card inv-red"
+            style="width: 50%;">
+
+            <div class="inv-label">
+                TOTAL OUTWARD VALUE
+            </div>
+
+            <div class="inv-value">
+                {{ section.outward_value }}
+            </div>
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+<table class="inv-table">
+
+    <thead>
+
+        <tr>
+            <th>Stock UOM</th>
+            <th>Inward Qty</th>
+            <th>Inward Value</th>
+            <th>Outward Qty</th>
+            <th>Outward Value</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.movement_rows %}
+
+        <tr>
+
+            <td>{{ row.stock_uom }}</td>
+
+            <td class="inv-amount inv-positive">
+                {{ row.inward_qty }}
+            </td>
+
+            <td class="inv-amount inv-positive">
+                {{ row.inward_value }}
+            </td>
+
+            <td class="inv-amount inv-negative">
+                {{ row.outward_qty }}
+            </td>
+
+            <td class="inv-amount inv-negative">
+                {{ row.outward_value }}
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="5"
+                style="text-align: center;">
+                No inventory movement found.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+
+<!-- Stock Ageing Analysis -->
+
+<div class="inv-subtitle">
+    STOCK AGEING ANALYSIS
+</div>
+
+<table class="inv-table">
+
+    <thead>
+
+        <tr>
+            <th style="width: 25%;">Ageing Period</th>
+            <th style="width: 25%;">Stock Value</th>
+            <th style="width: 50%;">Percentage</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.ageing_rows %}
+
+        <tr>
+
+            <td>{{ row.label }}</td>
+
+            <td class="inv-amount">
+                {{ row.value }}
+            </td>
+
+            <td>
+
+                <div style="
+                    background-color: #e2e8f0;
+                    height: 12px;
+                    width: 100%;
+                ">
+
+                    <div style="
+                        background-color: {{ row.color }};
+                        width: {{ row.percentage }}%;
+                        height: 12px;
+                    ">
+                    </div>
+
+                </div>
+
+                <div style="font-size: 10px;">
+                    {{ row.percentage }}%
+                </div>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+
+<!-- Dead Stock Details -->
+
+<div class="inv-subtitle"
+     style="background-color: #b91c1c;">
+
+    DEAD STOCK DETAILS
+    ({{ section.dead_stock_days }}+ DAYS)
+
+</div>
+
+{% if section.dead_stock_rows %}
+
+<table class="inv-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Warehouse</th>
+            <th>Qty</th>
+            <th>UOM</th>
+            <th>Last Movement</th>
+            <th>Inactive Days</th>
+            <th>Stock Value</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.dead_stock_rows %}
+
+        <tr>
+
+            <td>{{ loop.index }}</td>
+
+            <td>{{ row.item_code }}</td>
+
+            <td>{{ row.item_name }}</td>
+
+            <td>{{ row.warehouse }}</td>
+
+            <td class="inv-amount">
+                {{ row.qty }}
+            </td>
+
+            <td>{{ row.stock_uom }}</td>
+
+            <td>
+                {{ frappe.utils.formatdate(
+                    row.last_movement, "dd-MM-yyyy"
+                ) }}
+            </td>
+
+            <td class="inv-negative"
+                style="text-align: center;">
+                {{ row.inactive_days }}
+            </td>
+
+            <td class="inv-amount inv-negative">
+                {{ row.stock_value }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+        <tr class="inv-total">
+
+            <td colspan="8">
+                TOTAL DEAD STOCK VALUE
+            </td>
+
+            <td class="inv-amount">
+                {{ section.dead_stock_value }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="inv-empty">
+    No dead stock found.
+</div>
+
+{% endif %}
+
+
+<!-- Aged Stock Details -->
+
+<div class="inv-subtitle"
+     style="background-color: #c2410c;">
+
+    STOCK AGEING ABOVE
+    {{ section.ageing_threshold }} DAYS
+
+</div>
+
+{% if section.aged_stock_rows %}
+
+<table class="inv-table">
+
+    <thead>
+
+        <tr>
+            <th>Sr.</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Warehouse</th>
+            <th>Aged Qty</th>
+            <th>Aged Stock Value</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for row in section.aged_stock_rows %}
+
+        <tr>
+
+            <td>{{ loop.index }}</td>
+
+            <td>{{ row.item_code }}</td>
+
+            <td>{{ row.item_name }}</td>
+
+            <td>{{ row.warehouse }}</td>
+
+            <td class="inv-amount">
+                {{ row.aged_qty }}
+            </td>
+
+            <td class="inv-amount inv-negative">
+                {{ row.aged_value }}
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+        <tr class="inv-total">
+
+            <td colspan="5">
+                TOTAL AGED STOCK VALUE
+            </td>
+
+            <td class="inv-amount">
+                {{ section.aged_stock_value }}
+            </td>
+
+        </tr>
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="inv-empty">
+    No stock above the ageing threshold.
+</div>
+
+{% endif %}

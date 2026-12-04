@@ -4,14 +4,59 @@ import frappe
 from frappe.utils import flt, nowdate
 
 
+# def get_stock_summary(company, from_date, to_date):
+
+#     stock_items = get_stock_items(company)
+
+#     out_of_stock = [
+#         row for row in stock_items
+#         if flt(row.actual_qty) <= 0
+#     ]
+
+#     reorder_items = get_reorder_items(company)
+
+#     reorder_count = len({
+#         row.item_code for row in reorder_items
+#     })
+
+#     return {
+#         "title": "Stock Summary",
+#         "report_type": "stock_summary",
+
+#         "report_date": nowdate(),
+
+#         "total_items": len(stock_items),
+
+#         "out_of_stock_count": len(out_of_stock),
+
+#         "reorder_count": reorder_count,
+
+#         "reorder_row_count": len(reorder_items),
+
+#         "out_of_stock_items": out_of_stock,
+
+#         "reorder_items": reorder_items,
+
+#         "columns": [],
+#         "rows": [],
+
+#         "total_rows": (
+#             len(out_of_stock) + len(reorder_items)
+#         ),
+
+#         "filters": {
+#             "company": company,
+#         },
+#     }
+
 def get_stock_summary(company, from_date, to_date):
 
     stock_items = get_stock_items(company)
 
-    out_of_stock = [
-        row for row in stock_items
+    out_of_stock_count = sum(
+        1 for row in stock_items
         if flt(row.actual_qty) <= 0
-    ]
+    )
 
     reorder_items = get_reorder_items(company)
 
@@ -27,28 +72,23 @@ def get_stock_summary(company, from_date, to_date):
 
         "total_items": len(stock_items),
 
-        "out_of_stock_count": len(out_of_stock),
+        "out_of_stock_count": out_of_stock_count,
 
         "reorder_count": reorder_count,
 
         "reorder_row_count": len(reorder_items),
-
-        "out_of_stock_items": out_of_stock,
 
         "reorder_items": reorder_items,
 
         "columns": [],
         "rows": [],
 
-        "total_rows": (
-            len(out_of_stock) + len(reorder_items)
-        ),
+        "total_rows": len(reorder_items),
 
         "filters": {
             "company": company,
         },
     }
-
 
 def get_stock_items(company):
 

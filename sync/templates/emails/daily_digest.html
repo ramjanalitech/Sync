@@ -225,6 +225,10 @@
 
             {% include "templates/emails/payment_collection.html" %}
 
+        {% elif section.report_type == "inventory_summary" %}
+
+            {% include "templates/emails/inventory_summary.html" %}
+            
         {% else %}
 
             <h3>{{ section.title }}</h3>
