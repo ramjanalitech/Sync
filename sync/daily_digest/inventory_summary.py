@@ -371,15 +371,170 @@ def get_dead_stock(company, report_date):
     }, as_dict=True)
 
 
+# def get_inventory_ageing(company, report_date):
+
+#     filters = frappe._dict({
+#         "company": company,
+#         "to_date": report_date,
+#         "range1": 30,
+#         "range2": 60,
+#         "range3": AGEING_THRESHOLD,
+#         "range4": 180,
+#         "show_warehouse_wise_stock": 1,
+#     })
+
+#     result = execute_stock_ageing(filters)
+
+#     columns = result[0]
+#     data = result[1] or []
+
+#     fieldnames = [
+#         column.get("fieldname")
+#         if isinstance(column, dict)
+#         else None
+#         for column in columns
+#     ]
+
+#     # Validate value fields instead of silently
+#     # returning incorrect zero ageing balances.
+
+#     required_fields = [
+#         "range1_value",
+#         "range2_value",
+#         "range3_value",
+#         "range4_value",
+#         "range5_value",
+#     ]
+
+#     missing_fields = [
+#         field for field in required_fields
+#         if field not in fieldnames
+#     ]
+
+#     if missing_fields:
+#         frappe.throw(
+#             "Stock Ageing value fields are not available: "
+#             + ", ".join(missing_fields)
+#             + ". Please verify Stock Ageing report columns."
+#         )
+
+#     buckets = [
+#         {
+#             "label": "0-30 Days",
+#             "value": 0,
+#             "color": "#16a34a",
+#         },
+#         {
+#             "label": "31-60 Days",
+#             "value": 0,
+#             "color": "#2563eb",
+#         },
+#         {
+#             "label": f"61-{AGEING_THRESHOLD} Days",
+#             "value": 0,
+#             "color": "#eab308",
+#         },
+#         {
+#             "label": f"{AGEING_THRESHOLD + 1}-180 Days",
+#             "value": 0,
+#             "color": "#f97316",
+#         },
+#         {
+#             "label": "Above 180 Days",
+#             "value": 0,
+#             "color": "#dc2626",
+#         },
+#     ]
+
+#     aged_items = []
+
+#     for row in data:
+
+#         if isinstance(row, (list, tuple)):
+
+#             row = frappe._dict(
+#                 zip(fieldnames, row)
+#             )
+
+#         else:
+
+#             row = frappe._dict(row)
+
+#         if not row.get("item_code"):
+#             continue
+
+#         for index in range(5):
+
+#             buckets[index]["value"] += flt(
+#                 row.get(f"range{index + 1}_value")
+#             )
+
+#         aged_qty = (
+#             flt(row.get("range4"))
+#             + flt(row.get("range5"))
+#         )
+
+#         aged_value = (
+#             flt(row.get("range4_value"))
+#             + flt(row.get("range5_value"))
+#         )
+
+#         if aged_qty > 0 or aged_value > 0:
+
+#             aged_items.append({
+#                 "item_code": row.get("item_code"),
+#                 "item_name": row.get("item_name"),
+#                 "warehouse": row.get("warehouse") or "",
+#                 "aged_qty": aged_qty,
+#                 "aged_value": aged_value,
+#             })
+
+#     total_value = sum(
+#         row["value"] for row in buckets
+#     )
+
+#     for row in buckets:
+
+#         row["percentage"] = (
+#             flt(row["value"] / total_value * 100, 2)
+#             if total_value > 0
+#             else 0
+#         )
+
+#     aged_items.sort(
+#         key=lambda row: row["aged_value"],
+#         reverse=True
+#     )
+
+#     return {
+#         "rows": buckets,
+
+#         "aged_items": aged_items,
+
+#         "aged_count": len({
+#             row["item_code"]
+#             for row in aged_items
+#         }),
+
+#         "aged_value": (
+#             buckets[3]["value"]
+#             + buckets[4]["value"]
+#         ),
+#     }
+
+
+
 def get_inventory_ageing(company, report_date):
 
     filters = frappe._dict({
         "company": company,
-        "to_date": report_date,
-        "range1": 30,
-        "range2": 60,
-        "range3": AGEING_THRESHOLD,
-        "range4": 180,
+
+        # ERPNext v16 requires date as string
+        "to_date": str(getdate(report_date)),
+
+        # ERPNext v16 ageing range format
+        "range": f"30,60,{AGEING_THRESHOLD},180",
+
         "show_warehouse_wise_stock": 1,
     })
 
@@ -395,15 +550,13 @@ def get_inventory_ageing(company, report_date):
         for column in columns
     ]
 
-    # Validate value fields instead of silently
-    # returning incorrect zero ageing balances.
-
+    # Correct ERPNext v16 fieldnames
     required_fields = [
-        "range1_value",
-        "range2_value",
-        "range3_value",
-        "range4_value",
-        "range5_value",
+        "range1value",
+        "range2value",
+        "range3value",
+        "range4value",
+        "range5value",
     ]
 
     missing_fields = [
@@ -415,7 +568,6 @@ def get_inventory_ageing(company, report_date):
         frappe.throw(
             "Stock Ageing value fields are not available: "
             + ", ".join(missing_fields)
-            + ". Please verify Stock Ageing report columns."
         )
 
     buckets = [
@@ -463,29 +615,35 @@ def get_inventory_ageing(company, report_date):
         if not row.get("item_code"):
             continue
 
+        # Calculate stock value for each ageing range
         for index in range(5):
 
             buckets[index]["value"] += flt(
-                row.get(f"range{index + 1}_value")
+                row.get(f"range{index + 1}value")
             )
 
+        # Stock above ageing threshold
         aged_qty = (
             flt(row.get("range4"))
             + flt(row.get("range5"))
         )
 
         aged_value = (
-            flt(row.get("range4_value"))
-            + flt(row.get("range5_value"))
+            flt(row.get("range4value"))
+            + flt(row.get("range5value"))
         )
 
         if aged_qty > 0 or aged_value > 0:
 
             aged_items.append({
                 "item_code": row.get("item_code"),
+
                 "item_name": row.get("item_name"),
+
                 "warehouse": row.get("warehouse") or "",
+
                 "aged_qty": aged_qty,
+
                 "aged_value": aged_value,
             })
 

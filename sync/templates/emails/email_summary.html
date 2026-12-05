@@ -1,0 +1,211 @@
+
+<div style="
+    max-width: 750px;
+    margin: 0 auto;
+    font-family: Arial, sans-serif;
+    color: #334155;
+    padding: 15px;
+">
+
+    <!-- Email Header -->
+
+    <div style="
+        text-align: center;
+        padding: 20px 10px;
+        border-bottom: 2px solid #1b3a60;
+        margin-bottom: 20px;
+    ">
+
+        <h1 style="
+            font-size: 28px;
+            color: #1b3a60;
+            margin: 0 0 12px 0;
+            font-weight: 600;
+        ">
+            Daily Reminders
+        </h1>
+
+        <h2 style="
+            font-size: 18px;
+            color: #334155;
+            margin: 0 0 10px 0;
+            font-weight: 500;
+        ">
+            {{ company | e }}
+        </h2>
+
+        <div style="
+            font-size: 13px;
+            color: #64748b;
+        ">
+
+            {{ formatted_date }}
+
+        </div>
+
+    </div>
+
+
+    <!-- Financial Summary Cards -->
+
+    <table width="100%"
+           cellpadding="0"
+           cellspacing="0"
+           style="width: 100%;">
+
+        {% for pair in cards | batch(2) %}
+
+        <tr>
+
+            {% for card in pair %}
+
+            <td width="50%"
+                valign="top"
+                style="padding: 6px;">
+
+                <table width="100%"
+                       cellpadding="0"
+                       cellspacing="0"
+                       style="
+                           background-color: {{ card.background }};
+                           border: 1px solid #e2e8f0;
+                           border-radius: 8px;
+                       ">
+
+                    <tr>
+
+                        <td style="padding: 18px;">
+
+                            <!-- Clickable Report Name -->
+
+                            <div style="
+                                font-size: 12px;
+                                font-weight: 600;
+                                margin-bottom: 12px;
+                            ">
+
+                                <a href="{{ card.url | e }}"
+                                   target="_blank"
+                                   style="
+                                       color: {{ card.color }};
+                                       text-decoration: underline;
+                                   ">
+
+                                    {{ card.label | e }}
+
+                                </a>
+
+                                {% if card.count is not none %}
+
+                                    <span style="
+                                        color: #64748b;
+                                        font-size: 11px;
+                                    ">
+                                        ({{ card.count }})
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <!-- Amount -->
+
+                            <div style="
+                                font-size: 24px;
+                                font-weight: bold;
+                                color: {{ card.color }};
+                                margin-bottom: 8px;
+                            ">
+
+                                {{ card.value }}
+
+                            </div>
+
+
+                            <!-- Previous Day Comparison -->
+
+                            {% if card.change is not none %}
+
+                            <div style="
+                                font-size: 11px;
+                                color: #64748b;
+                            ">
+
+                                <strong>
+                                    {{ card.change }}
+                                </strong>
+
+                                compared to previous day
+
+                            </div>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </td>
+
+            {% endfor %}
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+
+    <!-- PDF Attachment Message -->
+
+    <div style="
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #1b3a60;
+        padding: 16px;
+        margin-top: 25px;
+        border-radius: 4px;
+    ">
+
+        <div style="
+            color: #1b3a60;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+        ">
+            Daily Business Digest
+        </div>
+
+        <div style="
+            font-size: 13px;
+            line-height: 1.6;
+            color: #475569;
+        ">
+
+            Please find the detailed Daily Business Digest
+            attached in PDF format for your review.
+
+        </div>
+
+    </div>
+
+
+    <!-- Footer -->
+
+    <div style="
+        margin-top: 25px;
+        padding-top: 15px;
+        border-top: 1px solid #e2e8f0;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 11px;
+    ">
+
+        Automatically generated by ERPNext.
+
+    </div>
+
+</div>

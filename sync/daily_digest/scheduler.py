@@ -10,6 +10,10 @@ from sync.daily_digest.inventory_summary import get_inventory_summary
 from sync.daily_digest.stock_summary import get_stock_summary
 from sync.daily_digest.purchase_summary import get_purchase_summary
 from sync.daily_digest.receivables import get_receivables
+# from sync.daily_digest.email_summary import get_email_summary
+
+from sync.daily_digest.email_summary import get_email_summary
+from frappe.utils import formatdate
 
 from sync.daily_digest.sales_summary import (
     get_sales_summary,
@@ -292,7 +296,149 @@ def generate_digest_pdf(html):
     )
 
 
+# def send_daily_digest():
+#     setting = get_digest_setting()
+
+#     if not setting:
+#         frappe.logger("daily_digest").info(
+#             "Daily Digest is disabled."
+#         )
+#         return
+
+#     recipients = get_recipients(setting)
+
+#     if not recipients:
+#         frappe.log_error(
+#             title="Daily Digest",
+#             message="No active email recipients configured."
+#         )
+#         return
+
+#     if not setting.company:
+#         frappe.log_error(
+#             title="Daily Digest",
+#             message="Company is not configured."
+#         )
+#         return
+
+#     to_date = getdate(nowdate())
+#     from_date = getdate(add_days(to_date, -1))
+#     # from_date = getdate(add_days(nowdate(), -1))
+#     # to_date = from_date
+
+#     report_rows = get_enabled_reports(setting)
+
+#     if not report_rows:
+#         frappe.log_error(
+#             title="Daily Digest",
+#             message="No enabled reports configured."
+#         )
+#         return
+
+#     sections, errors = build_digest(
+#         setting.company,
+#         from_date,
+#         to_date,
+#         report_rows
+#     )
+
+#     if not sections:
+#         frappe.log_error(
+#             title="Daily Digest",
+#             message="No reports could be generated."
+#         )
+#         return
+
+#     context = {
+#         "company": setting.company,
+#         "from_date": from_date,
+#         "to_date": to_date,
+#         "sections": sections,
+#         "errors": errors,
+#         "is_pdf": True,
+#     }
+
+#     # Generate one consolidated PDF.
+#     pdf_html = render_digest_html(context)
+#     pdf_content = generate_digest_pdf(pdf_html)
+
+#     pdf_filename = (
+#         f"Daily_Digest_{from_date.strftime('%Y%m%d')}.pdf"
+#     )
+
+#     # Render email HTML separately.
+#     context["is_pdf"] = False
+#     email_html = render_digest_html(context)
+
+#     subject = (
+#         f"Daily ERPNext Business Digest - {from_date}"
+#     )
+
+#     # Generate compact email summary.
+
+
+#     # Generate email summary
+#     email_context = get_email_summary(
+#         company,
+#         to_date
+#     )
+
+#     email_context["formatted_date"] = formatdate(
+#         to_date,
+#         "MMMM d, yyyy"
+#     )
+
+#     # Render compact email dashboard
+#     email_html = frappe.render_template(
+#         "templates/emails/email_summary.html",
+#         email_context
+#     )
+
+#     # Send email with PDF attachment
+#     frappe.sendmail(
+#         recipients=recipients,
+#         subject=subject,
+#         message=email_html,
+#         attachments=[
+#             {
+#                 "fname": pdf_filename,
+#                 "fcontent": pdf_content,
+#             }
+#         ],
+#         delayed=False,
+#     )
+
+#     frappe.sendmail(
+#         recipients=recipients,
+#         subject=subject,
+
+#         message=email_html,
+
+#         attachments=[
+#             {
+#                 "fname": pdf_filename,
+#                 "fcontent": pdf_content,
+#             }
+#         ],
+
+#         delayed=False,
+#     )
+
+#     frappe.logger("daily_digest").info(
+#         f"Daily Digest email submitted to {', '.join(recipients)}"
+#     )
+
+#     return {
+#         "status": "Email submitted",
+#         "recipients": recipients,
+#         "report_count": len(sections),
+#         "errors": errors,
+#         "pdf_filename": pdf_filename,
+#     }
+
+
 def send_daily_digest():
+
     setting = get_digest_setting()
 
     if not setting:
@@ -317,10 +463,11 @@ def send_daily_digest():
         )
         return
 
+    company = setting.company
+
+    # Report Date
     to_date = getdate(nowdate())
     from_date = getdate(add_days(to_date, -1))
-    # from_date = getdate(add_days(nowdate(), -1))
-    # to_date = from_date
 
     report_rows = get_enabled_reports(setting)
 
@@ -331,8 +478,9 @@ def send_daily_digest():
         )
         return
 
+    # Generate all configured reports
     sections, errors = build_digest(
-        setting.company,
+        company,
         from_date,
         to_date,
         report_rows
@@ -345,8 +493,9 @@ def send_daily_digest():
         )
         return
 
+    # PDF Context
     context = {
-        "company": setting.company,
+        "company": company,
         "from_date": from_date,
         "to_date": to_date,
         "sections": sections,
@@ -354,22 +503,38 @@ def send_daily_digest():
         "is_pdf": True,
     }
 
-    # Generate one consolidated PDF.
+    # Generate consolidated PDF
     pdf_html = render_digest_html(context)
+
     pdf_content = generate_digest_pdf(pdf_html)
 
     pdf_filename = (
         f"Daily_Digest_{from_date.strftime('%Y%m%d')}.pdf"
     )
 
-    # Render email HTML separately.
-    context["is_pdf"] = False
-    email_html = render_digest_html(context)
-
-    subject = (
-        f"Daily ERPNext Business Digest - {from_date}"
+    # Generate compact email dashboard
+    email_context = get_email_summary(
+        company,
+        to_date
     )
 
+    email_context["formatted_date"] = formatdate(
+        to_date,
+        "MMMM d, yyyy"
+    )
+
+    # Render email summary template
+    email_html = frappe.render_template(
+        "templates/emails/email_summary.html",
+        email_context
+    )
+
+    # Email Subject
+    subject = (
+        f"Daily ERPNext Business Digest - {from_date} to {to_date}"
+    )
+
+    # Send email with summary and PDF attachment
     frappe.sendmail(
         recipients=recipients,
         subject=subject,
@@ -394,6 +559,8 @@ def send_daily_digest():
         "errors": errors,
         "pdf_filename": pdf_filename,
     }
+
+
 
 @frappe.whitelist()
 def send_now():
