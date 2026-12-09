@@ -6,6 +6,7 @@
  "field_order": [
   "configuration_details",
   "url",
+  "api_key",
   "section_break_adzg",
   "payment_entry",
   "column_break_kwbl",
@@ -54,11 +55,16 @@
    "fieldname": "url",
    "fieldtype": "Data",
    "label": "URL"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Data",
+   "label": "API Key"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-04 18:00:26.447858",
+ "modified": "2026-12-08 07:35:39.519677",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Configuration",

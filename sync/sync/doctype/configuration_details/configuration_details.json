@@ -1,5 +1,6 @@
 {
  "actions": [],
+ "allow_bulk_edit": 1,
  "allow_rename": 1,
  "creation": "2025-06-02 19:07:45.557665",
  "doctype": "DocType",
@@ -8,7 +9,10 @@
  "field_order": [
   "branch",
   "authtoken",
-  "password"
+  "password",
+  "template_doctype",
+  "template_name",
+  "enable"
  ],
  "fields": [
   {
@@ -29,17 +33,37 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Password"
+  },
+  {
+   "fieldname": "template_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Template Doctype",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "template_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Template Name"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable",
+   "fieldtype": "Check",
+   "label": "Enable"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2025-06-02 19:07:45.557665",
+ "modified": "2026-12-08 07:50:33.874764",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Configuration Details",
  "owner": "Administrator",
  "permissions": [],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []
