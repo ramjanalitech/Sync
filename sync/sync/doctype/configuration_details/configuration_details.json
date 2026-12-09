@@ -7,33 +7,11 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "branch",
-  "authtoken",
-  "password",
   "template_doctype",
   "template_name",
   "enable"
  ],
  "fields": [
-  {
-   "fieldname": "branch",
-   "fieldtype": "Link",
-   "in_list_view": 1,
-   "label": "Branch",
-   "options": "Branch"
-  },
-  {
-   "fieldname": "authtoken",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Authtoken"
-  },
-  {
-   "fieldname": "password",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Password"
-  },
   {
    "fieldname": "template_doctype",
    "fieldtype": "Link",
@@ -51,13 +29,14 @@
    "default": "0",
    "fieldname": "enable",
    "fieldtype": "Check",
+   "in_list_view": 1,
    "label": "Enable"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-08 07:50:33.874764",
+ "modified": "2026-12-09 07:54:45.726635",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Configuration Details",
