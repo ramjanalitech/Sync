@@ -12,7 +12,8 @@ import hashlib
 OTP_EXPIRY = 300  # 5 minutes
 
 # MOP_OTP_MOBILE = "7698737440"
-MOP_OTP_MOBILE = "7698737440"
+# MOP_OTP_MOBILE = "7698737440"
+MOP_OTP_MOBILE = "8423594555"
 
 
 # WhatsApp template for the OTP, sent through the WhatsApp provider
