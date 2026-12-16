@@ -1,0 +1,631 @@
+{
+ "actions": [],
+ "creation": "2026-12-05 10:00:00.000000",
+ "modified": "2026-12-09 10:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "Customer Registration",
+ "module": "Sync",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "field_order": [
+  "request_tab",
+  "company_name",
+  "mobile_no",
+  "branch",
+  "column_break_req",
+  "status",
+  "customer",
+  "link_sent_on",
+  "link_expires_on",
+  "submitted_on",
+  "registration_key",
+  "review_section",
+  "review_remarks",
+  "company_tab",
+  "contact_section",
+  "address",
+  "city",
+  "state",
+  "pincode",
+  "column_break_contact",
+  "contact_person",
+  "designation",
+  "alternate_phone",
+  "email_id",
+  "website",
+  "tax_section",
+  "gstin",
+  "pan",
+  "cin_llpin",
+  "msme_no",
+  "legal_structure",
+  "established_year",
+  "premises",
+  "column_break_tax",
+  "business_role",
+  "primary_product",
+  "account_mode",
+  "credit_limit_requested",
+  "credit_days_requested",
+  "partners_tab",
+  "partners_section",
+  "partners",
+  "bank_section",
+  "account_name",
+  "bank_name",
+  "account_type",
+  "column_break_bank",
+  "account_no",
+  "ifsc",
+  "trade_section",
+  "trade_ref_1_name",
+  "trade_ref_1_mobile",
+  "column_break_trade",
+  "trade_ref_2_name",
+  "trade_ref_2_mobile",
+  "cheque_section",
+  "cheques",
+  "documents_tab",
+  "documents_section",
+  "gst_certificate",
+  "pan_card",
+  "column_break_docs",
+  "id_proof",
+  "cancelled_cheque",
+  "declaration_section",
+  "declaration_accepted",
+  "signatory_name",
+  "signatory_designation",
+  "column_break_decl",
+  "declaration_place",
+  "declaration_date",
+  "office_tab",
+  "office_section",
+  "account_code",
+  "sales_zone",
+  "customer_group",
+  "cheques_received",
+  "column_break_office",
+  "approved_credit_limit",
+  "approved_credit_days",
+  "verified_by",
+  "approved_by",
+  "approved_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "request_tab",
+   "fieldtype": "Tab Break",
+   "label": "Request"
+  },
+  {
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "label": "Legal Company Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "mobile_no",
+   "fieldtype": "Data",
+   "label": "Mobile / WhatsApp No.",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "10-digit number. The registration link is sent here on WhatsApp (template set in Configuration)."
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "description": "Branch this customer belongs to."
+  },
+  {
+   "fieldname": "column_break_req",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nLink Sent\nSubmitted\nSent Back\nApproved\nRejected",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1,
+   "allow_on_submit": 0
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "link_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Link Sent On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "link_expires_on",
+   "fieldtype": "Datetime",
+   "label": "Link Expires On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "submitted_on",
+   "fieldtype": "Datetime",
+   "label": "Submitted On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "registration_key",
+   "fieldtype": "Data",
+   "label": "Registration Key",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "review_remarks",
+   "fieldtype": "Small Text",
+   "label": "Review Remarks",
+   "no_copy": 1,
+   "description": "Reason for sending back or rejecting. Sent-back reasons are shared with the customer."
+  },
+  {
+   "fieldname": "company_tab",
+   "fieldtype": "Tab Break",
+   "label": "Company & Tax"
+  },
+  {
+   "fieldname": "contact_section",
+   "fieldtype": "Section Break",
+   "label": "1. Company & Contact Information"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Registered / Billing Address"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City & District"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "label": "Pincode"
+  },
+  {
+   "fieldname": "column_break_contact",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "contact_person",
+   "fieldtype": "Data",
+   "label": "Primary Contact Person"
+  },
+  {
+   "fieldname": "designation",
+   "fieldtype": "Data",
+   "label": "Designation"
+  },
+  {
+   "fieldname": "alternate_phone",
+   "fieldtype": "Data",
+   "label": "Alternate Phone No."
+  },
+  {
+   "fieldname": "email_id",
+   "fieldtype": "Data",
+   "label": "Official Email ID",
+   "options": "Email"
+  },
+  {
+   "fieldname": "website",
+   "fieldtype": "Data",
+   "label": "Website"
+  },
+  {
+   "fieldname": "tax_section",
+   "fieldtype": "Section Break",
+   "label": "2. Tax, Legal & Business Profile"
+  },
+  {
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pan",
+   "fieldtype": "Data",
+   "label": "PAN"
+  },
+  {
+   "fieldname": "cin_llpin",
+   "fieldtype": "Data",
+   "label": "CIN / LLPIN"
+  },
+  {
+   "fieldname": "msme_no",
+   "fieldtype": "Data",
+   "label": "MSME / Udyam Reg. No."
+  },
+  {
+   "fieldname": "legal_structure",
+   "fieldtype": "Select",
+   "label": "Legal Structure",
+   "options": "\nProprietorship\nPartnership\nLLP\nPvt. Ltd. / Ltd."
+  },
+  {
+   "fieldname": "established_year",
+   "fieldtype": "Data",
+   "label": "Established Year"
+  },
+  {
+   "fieldname": "premises",
+   "fieldtype": "Select",
+   "label": "Premises",
+   "options": "\nOwned\nRented"
+  },
+  {
+   "fieldname": "column_break_tax",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "business_role",
+   "fieldtype": "Select",
+   "label": "Business Role",
+   "options": "\nManufacturer / Brand\nAuthorized Distributor\nSystem Integrator (SI)\nISP / Cable Operator\nDealer / Retailer\nIT Company / Corporate"
+  },
+  {
+   "fieldname": "primary_product",
+   "fieldtype": "Select",
+   "label": "Primary Product / Service",
+   "options": "\nNetworking & FTTH\nCCTV & Surveillance\nELV / Biometric / Access\nIT Hardware & AMC"
+  },
+  {
+   "fieldname": "account_mode",
+   "fieldtype": "Select",
+   "label": "Account / Credit Mode",
+   "options": "\nAdvance / Cash Account\nCredit Account",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "credit_limit_requested",
+   "fieldtype": "Currency",
+   "label": "Credit Limit Requested (\u20b9)",
+   "depends_on": "eval:doc.account_mode=='Credit Account'"
+  },
+  {
+   "fieldname": "credit_days_requested",
+   "fieldtype": "Int",
+   "label": "Credit Days Requested",
+   "depends_on": "eval:doc.account_mode=='Credit Account'"
+  },
+  {
+   "fieldname": "partners_tab",
+   "fieldtype": "Tab Break",
+   "label": "Partners & Bank"
+  },
+  {
+   "fieldname": "partners_section",
+   "fieldtype": "Section Break",
+   "label": "3. Proprietor / Partners / Directors"
+  },
+  {
+   "fieldname": "partners",
+   "fieldtype": "Table",
+   "label": "Partners / Directors",
+   "options": "Customer Registration Partner"
+  },
+  {
+   "fieldname": "bank_section",
+   "fieldtype": "Section Break",
+   "label": "4. Banking Details"
+  },
+  {
+   "fieldname": "account_name",
+   "fieldtype": "Data",
+   "label": "Beneficiary / Account Name"
+  },
+  {
+   "fieldname": "bank_name",
+   "fieldtype": "Data",
+   "label": "Bank Name & Branch"
+  },
+  {
+   "fieldname": "account_type",
+   "fieldtype": "Select",
+   "label": "Account Type",
+   "options": "\nCurrent\nCC\nOD"
+  },
+  {
+   "fieldname": "column_break_bank",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "account_no",
+   "fieldtype": "Data",
+   "label": "Account No."
+  },
+  {
+   "fieldname": "ifsc",
+   "fieldtype": "Data",
+   "label": "IFSC"
+  },
+  {
+   "fieldname": "trade_section",
+   "fieldtype": "Section Break",
+   "label": "Trade References"
+  },
+  {
+   "fieldname": "trade_ref_1_name",
+   "fieldtype": "Data",
+   "label": "Trade Reference 1 Name"
+  },
+  {
+   "fieldname": "trade_ref_1_mobile",
+   "fieldtype": "Data",
+   "label": "Trade Reference 1 Mobile"
+  },
+  {
+   "fieldname": "column_break_trade",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "trade_ref_2_name",
+   "fieldtype": "Data",
+   "label": "Trade Reference 2 Name"
+  },
+  {
+   "fieldname": "trade_ref_2_mobile",
+   "fieldtype": "Data",
+   "label": "Trade Reference 2 Mobile"
+  },
+  {
+   "fieldname": "cheque_section",
+   "fieldtype": "Section Break",
+   "label": "Security Deposit Cheques",
+   "depends_on": "eval:doc.account_mode=='Credit Account'"
+  },
+  {
+   "fieldname": "cheques",
+   "fieldtype": "Table",
+   "label": "Security Cheques",
+   "options": "Customer Registration Cheque"
+  },
+  {
+   "fieldname": "documents_tab",
+   "fieldtype": "Tab Break",
+   "label": "Documents & Declaration"
+  },
+  {
+   "fieldname": "documents_section",
+   "fieldtype": "Section Break",
+   "label": "5. KYC Documents"
+  },
+  {
+   "fieldname": "gst_certificate",
+   "fieldtype": "Attach",
+   "label": "GST Registration Certificate"
+  },
+  {
+   "fieldname": "pan_card",
+   "fieldtype": "Attach",
+   "label": "Company / Proprietor PAN Card"
+  },
+  {
+   "fieldname": "column_break_docs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "id_proof",
+   "fieldtype": "Attach",
+   "label": "Director / Partner ID Proof"
+  },
+  {
+   "fieldname": "cancelled_cheque",
+   "fieldtype": "Attach",
+   "label": "Cancelled Cheque"
+  },
+  {
+   "fieldname": "declaration_section",
+   "fieldtype": "Section Break",
+   "label": "6. Declaration"
+  },
+  {
+   "fieldname": "declaration_accepted",
+   "fieldtype": "Check",
+   "label": "Declaration Accepted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "signatory_name",
+   "fieldtype": "Data",
+   "label": "Authorized Signatory Name"
+  },
+  {
+   "fieldname": "signatory_designation",
+   "fieldtype": "Data",
+   "label": "Signatory Designation"
+  },
+  {
+   "fieldname": "column_break_decl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "declaration_place",
+   "fieldtype": "Data",
+   "label": "Place"
+  },
+  {
+   "fieldname": "declaration_date",
+   "fieldtype": "Date",
+   "label": "Date"
+  },
+  {
+   "fieldname": "office_tab",
+   "fieldtype": "Tab Break",
+   "label": "Office Use"
+  },
+  {
+   "fieldname": "office_section",
+   "fieldtype": "Section Break",
+   "label": "For Internal Office Use Only"
+  },
+  {
+   "fieldname": "account_code",
+   "fieldtype": "Data",
+   "label": "Vendor / Account Code"
+  },
+  {
+   "fieldname": "sales_zone",
+   "fieldtype": "Link",
+   "label": "Sales Zone",
+   "options": "Territory"
+  },
+  {
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "Customer Group",
+   "options": "Customer Group"
+  },
+  {
+   "fieldname": "cheques_received",
+   "fieldtype": "Check",
+   "label": "Original Security Cheques Received",
+   "depends_on": "eval:doc.account_mode=='Credit Account'"
+  },
+  {
+   "fieldname": "column_break_office",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_credit_limit",
+   "fieldtype": "Currency",
+   "label": "Approved Credit Limit (\u20b9)"
+  },
+  {
+   "fieldname": "approved_credit_days",
+   "fieldtype": "Int",
+   "label": "Approved Credit Days"
+  },
+  {
+   "fieldname": "verified_by",
+   "fieldtype": "Link",
+   "label": "KYC & Cheques Verified By",
+   "options": "User"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:CREG-{YYYY}-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "company_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "company_name,mobile_no,gstin",
+ "track_changes": 1
+}

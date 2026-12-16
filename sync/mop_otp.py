@@ -15,15 +15,10 @@ OTP_EXPIRY = 300  # 5 minutes
 MOP_OTP_MOBILE = "8423594555"
 
 
-MESSAGE_RIDER_URL = (
-    "https://wbcapi.messagerider.com/MessageRider/SendMsg"
-)
-
-# IMPORTANT:
-# It is better to move these credentials to Site Config,
-# System Settings, or a custom Settings doctype.
-MESSAGE_RIDER_AUTHTOKEN = "0000146"
-MESSAGE_RIDER_PASSWORD = "Prism@2025"
+# WhatsApp template for the OTP, sent through the WhatsApp provider
+# (API Key and URL come from the Configuration doctype).
+# Template text: *[{{1}}]* is your verification code. For your security, do not share this code.
+MOP_OTP_TEMPLATE = "auth1"
 
 
 # ============================================================
@@ -224,10 +219,116 @@ def get_approval_cache_key(user, fingerprint):
 # ============================================================
 
 
+# @frappe.whitelist()
+# def send_mop_otp(token, items):
+
+#     # MOP OTP disabled
+#     if not is_mop_otp_enabled():
+#         return {
+#             "success": True,
+#             "required": False,
+#             "message": "MOP OTP is disabled."
+#         }
+
+#     if not token:
+#         frappe.throw("OTP token is required.")
+
+#     if not items:
+#         frappe.throw("MOP item data is required.")
+
+#     mop_items = get_mop_items_from_request(items)
+
+#     if not mop_items:
+#         return {
+#             "success": False,
+#             "required": False,
+#             "message": (
+#                 "OTP is not required because all item "
+#                 "rates are greater than or equal to MOP."
+#             )
+#         }
+
+#     otp = str(random.randint(100000, 999999))
+
+#     cache_key = get_otp_cache_key(token)
+
+#     frappe.cache().set_value(
+#         cache_key,
+#         otp,
+#         expires_in_sec=OTP_EXPIRY
+#     )
+
+#     response = send_mop_sms(otp)
+
+#     if not response.get("success"):
+#         frappe.cache().delete_value(cache_key)
+
+#         return {
+#             "success": False,
+#             "required": True,
+#             "message": response.get(
+#                 "error",
+#                 "Unable to send OTP."
+#             )
+#         }
+
+#     return {
+#         "success": True,
+#         "required": True,
+#         "message": (
+#             "OTP sent successfully. "
+#             "Valid for 5 minutes."
+#         ),
+#         "expires_in": OTP_EXPIRY
+#     }
+
+# @frappe.whitelist()
+# def send_mop_sms(otp):
+
+#     params = {
+#         "authtoken": MESSAGE_RIDER_AUTHTOKEN,
+#         "password": MESSAGE_RIDER_PASSWORD,
+#         "Template": "auth1",
+#         "message": f"*[{otp}]* is your verification code. For your security, do not share this code.",
+#         "receiverMobileNo": MOP_OTP_MOBILE
+#     }
+
+#     try:
+#         response = requests.get(
+#             MESSAGE_RIDER_URL,
+#             params=params,
+#             timeout=10
+#         )
+
+#         if response.status_code == 200:
+#             return {
+#                 "success": True,
+#                 "response": response.text
+#             }
+
+#         return {
+#             "success": False,
+#             "error": (
+#                 f"SMS API Error: "
+#                 f"{response.status_code} - "
+#                 f"{response.text}"
+#             )
+#         }
+
+#     except Exception as e:
+#         frappe.log_error(
+#             title="MOP OTP SMS Error",
+#             message=frappe.get_traceback()
+#         )
+
+#         return {
+#             "success": False,
+#             "error": f"SMS API Request Failed: {str(e)}"
+#         }
+
 @frappe.whitelist()
 def send_mop_otp(token, items):
 
-    # MOP OTP disabled
     if not is_mop_otp_enabled():
         return {
             "success": True,
@@ -247,10 +348,7 @@ def send_mop_otp(token, items):
         return {
             "success": False,
             "required": False,
-            "message": (
-                "OTP is not required because all item "
-                "rates are greater than or equal to MOP."
-            )
+            "message": "OTP is not required."
         }
 
     otp = str(random.randint(100000, 999999))
@@ -271,19 +369,13 @@ def send_mop_otp(token, items):
         return {
             "success": False,
             "required": True,
-            "message": response.get(
-                "error",
-                "Unable to send OTP."
-            )
+            "message": response.get("error", "Unable to send OTP.")
         }
 
     return {
         "success": True,
         "required": True,
-        "message": (
-            "OTP sent successfully. "
-            "Valid for 5 minutes."
-        ),
+        "message": "OTP sent successfully. Valid for 5 minutes.",
         "expires_in": OTP_EXPIRY
     }
 
@@ -481,56 +573,66 @@ def check_mop_approval(items):
 
 def send_mop_sms(otp):
     """
-    Send MOP OTP using MessageRider.
+    Send the MOP OTP on WhatsApp using the "auth1" template.
+    {{1}} = OTP. API Key and URL are taken from Configuration.
     """
 
-    message = (
-        f"Your MOP verification OTP is {otp}. "
-        f"This OTP is valid for 5 minutes."
-    )
+    from sync.whatsapp import WHATSAPP_API_URL, WHATSAPP_LANGUAGE
 
-    params = {
-        "authtoken": MESSAGE_RIDER_AUTHTOKEN,
-        "password": MESSAGE_RIDER_PASSWORD,
-        "message": message,
-        "receiverMobileNo": MOP_OTP_MOBILE
+    config = frappe.get_single("Configuration")
+    api_key = config.get_password("api_key", raise_exception=False)
+
+    if not api_key:
+        return {
+            "success": False,
+            "error": "WhatsApp API Key is missing in Configuration."
+        }
+
+    fields = {
+        "receiverMobileNo": MOP_OTP_MOBILE,
+        "templateName": MOP_OTP_TEMPLATE,
+        "language": WHATSAPP_LANGUAGE,
+        "param1": str(otp)
     }
 
     try:
 
-        response = requests.get(
-            MESSAGE_RIDER_URL,
-            params=params,
-            timeout=10
+        # Multipart form, same as the invoice / payment senders (no file).
+        response = requests.post(
+            config.url or WHATSAPP_API_URL,
+            headers={"x-api-key": api_key},
+            files={k: (None, v) for k, v in fields.items()},
+            timeout=30
         )
 
-        if response.status_code == 200:
+        text = (response.text or "").strip()
+
+        if response.ok and not text.upper().startswith("ERROR"):
 
             return {
                 "success": True,
-                "response": response.text
+                "response": text
             }
 
         return {
             "success": False,
             "error": (
-                f"SMS API Error: "
-                f"{response.status_code} - "
-                f"{response.text}"
+                f"WhatsApp API Error: "
+                f"{response.status_code} - {text[:300]}"
             )
         }
 
     except Exception as e:
 
         frappe.log_error(
-            title="MOP OTP SMS Error",
+            title="MOP OTP WhatsApp Error",
             message=frappe.get_traceback()
         )
 
         return {
             "success": False,
             "error": (
-                f"SMS API Request Failed: {str(e)}"
+                f"WhatsApp API Request Failed: {str(e)}"
             )
         }
 

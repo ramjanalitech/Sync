@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Customer Registration · Prism Infocom LLP</title>
+<style>
+:root {
+	--ink: #17202e; --muted: #5d6878; --line: #dde2ea; --bg: #f3f5f9; --card: #fff;
+	--brand: #1b4fd8; --brand-soft: #e8eefc; --ok: #11804f; --ok-soft: #e4f4ec;
+	--err: #c0322b; --err-soft: #fdeceb; --warn-soft: #fff4e0; --warn: #8a5300;
+	--radius: 12px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+	margin: 0; background: var(--bg); color: var(--ink);
+	font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 14px 120px; }
+header.top { background: var(--ink); color: #fff; padding: 18px 0 20px; margin-bottom: 18px; }
+header.top .wrap { padding-bottom: 0; }
+.brand { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+.brand-sub { color: #b9c2d0; font-size: 12.5px; margin-top: 2px; }
+h1 { font-size: 21px; margin: 14px 0 4px; }
+.lead { color: #d3d9e3; font-size: 13.5px; margin: 0; }
+
+.notice { border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.notice.err { background: var(--err-soft); color: var(--err); }
+.notice.err ul { margin: 6px 0 0; padding-left: 18px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.card h2 { font-size: 15.5px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+.num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 12.5px; display: grid; place-items: center; font-weight: 700; }
+.card .hint { color: var(--muted); font-size: 13px; margin: -10px 0 12px 34px; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.full { grid-column: 1 / -1; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+label.f { display: block; }
+label.f > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #2c3647; }
+.req::after { content: " *"; color: var(--err); }
+input[type=text], input[type=email], input[type=tel], input[type=number], textarea, select {
+	width: 100%; font: inherit; color: inherit; background: #fff;
+	border: 1px solid #c9d0db; border-radius: 9px; padding: 10px 11px; min-height: 44px;
+}
+textarea { min-height: 76px; resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
+.upper { text-transform: uppercase; }
+.bad { border-color: var(--err) !important; background: #fffafa !important; }
+
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label {
+	display: inline-flex; align-items: center; gap: 7px; border: 1px solid #c9d0db; border-radius: 999px;
+	padding: 8px 13px; cursor: pointer; font-size: 14px; background: #fff; min-height: 40px;
+}
+.choices input { accent-color: var(--brand); margin: 0; }
+.choices label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); color: #12379c; font-weight: 600; }
+.choice-group > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #2c3647; }
+
+.person { border: 1px dashed #c9d0db; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.person-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+.link-btn { background: none; border: 0; color: var(--brand); font: inherit; font-size: 13.5px; cursor: pointer; padding: 6px 0; }
+.link-btn.danger { color: var(--err); }
+
+.upload { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.upload + .upload { margin-top: 10px; }
+.upload .u-text { flex: 1; min-width: 0; }
+.upload .u-name { font-weight: 600; font-size: 14px; }
+.upload .u-state { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upload.done { border-color: #b4dcc7; background: var(--ok-soft); }
+.upload.done .u-state { color: var(--ok); }
+.upload.failed { border-color: #f0b9b5; background: var(--err-soft); }
+.upload.failed .u-state { color: var(--err); }
+.btn {
+	font: inherit; font-weight: 600; border-radius: 9px; border: 1px solid var(--brand); cursor: pointer;
+	padding: 9px 14px; background: #fff; color: var(--brand); min-height: 40px; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; width: 100%; font-size: 16px; min-height: 50px; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+.declare { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; background: #f7f8fb; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.declare input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); flex: none; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); backdrop-filter: blur(6px); }
+.bar .wrap { padding-bottom: 0; }
+.saved { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.done-card { text-align: center; padding: 40px 20px; }
+.tick { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 34px; display: grid; place-items: center; margin: 0 auto 14px; }
+.done-card h2 { justify-content: center; font-size: 20px; }
+.done-card p { color: var(--muted); }
+.hidden { display: none !important; }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">PRISM INFOCOM LLP</div>
+		<div class="brand-sub">Sadashiv Peth, Pune · Pimpri-Chinchwad · +91 84235 94555</div>
+		<h1>Customer Registration (KYC)</h1>
+		<p class="lead">Fill in your business details and upload KYC documents. It takes about 10 minutes.</p>
+	</div>
+</header>
+
+<main class="wrap">
+{% if not valid %}
+	<div class="card done-card">
+		<div class="tick" style="background:var(--err-soft);color:var(--err)">!</div>
+		<h2>This link is not active</h2>
+		<p>The registration link is invalid, has already been used, or has expired.<br>
+		Please contact Prism Infocom LLP on <a href="tel:+918423594555">+91 84235 94555</a> for a new link.</p>
+	</div>
+{% else %}
+<div id="done" class="card done-card hidden">
+	<div class="tick">✓</div>
+	<h2>Thank you! Your registration is submitted.</h2>
+	<p>Our accounts team will verify your details and documents. You will get a WhatsApp message once your account is approved.</p>
+</div>
+
+<form id="reg" novalidate autocomplete="on">
+	<div id="sentBack" class="notice warn hidden"></div>
+
+	<section class="card">
+		<h2><span class="num">1</span>Company &amp; Contact Information</h2>
+		<p class="hint">As per your GST registration.</p>
+		<div class="grid">
+			<label class="f full"><span class="req">Legal Company Name</span><input type="text" name="company_name" autocomplete="organization"></label>
+			<label class="f full"><span class="req">Registered / Billing Address</span><textarea name="address" autocomplete="street-address"></textarea></label>
+			<label class="f"><span class="req">City &amp; District</span><input type="text" name="city" autocomplete="address-level2"></label>
+			<label class="f"><span class="req">State</span><input type="text" name="state" value="Maharashtra" autocomplete="address-level1"></label>
+			<label class="f"><span class="req">Pincode</span><input type="tel" name="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
+			<label class="f"><span class="req">Primary Contact Person</span><input type="text" name="contact_person" autocomplete="name"></label>
+			<label class="f"><span class="req">Designation</span><input type="text" name="designation"></label>
+			<label class="f"><span class="req">Mobile / WhatsApp No.</span><input type="tel" name="mobile_no" inputmode="numeric" maxlength="14" autocomplete="tel"></label>
+			<label class="f"><span>Alternate Phone No.</span><input type="tel" name="alternate_phone" inputmode="tel"></label>
+			<label class="f"><span class="req">Official Email ID</span><input type="email" name="email_id" autocomplete="email"></label>
+			<label class="f"><span>Website</span><input type="text" name="website" inputmode="url"></label>
+		</div>
+	</section>
+
+	<section class="card">
+		<h2><span class="num">2</span>Tax, Legal &amp; Business Profile</h2>
+		<div class="grid">
+			<label class="f"><span class="req">GSTIN (15 characters)</span><input type="text" class="upper" name="gstin" maxlength="15" autocomplete="off"></label>
+			<label class="f"><span class="req">PAN (10 characters)</span><input type="text" class="upper" name="pan" maxlength="10" autocomplete="off"></label>
+			<label class="f"><span>CIN / LLPIN (if applicable)</span><input type="text" class="upper" name="cin_llpin"></label>
+			<label class="f"><span>MSME / Udyam Reg. No.</span><input type="text" class="upper" name="msme_no"></label>
+			<div class="full choice-group"><span class="req">Legal Structure</span>
+				<div class="choices" data-radio="legal_structure">
+					<label><input type="radio" name="legal_structure" value="Proprietorship">Proprietorship</label>
+					<label><input type="radio" name="legal_structure" value="Partnership">Partnership</label>
+					<label><input type="radio" name="legal_structure" value="LLP">LLP</label>
+					<label><input type="radio" name="legal_structure" value="Pvt. Ltd. / Ltd.">Pvt. Ltd. / Ltd.</label>
+				</div>
+			</div>
+			<label class="f"><span>Established Year</span><input type="tel" name="established_year" inputmode="numeric" maxlength="4"></label>
+			<div class="choice-group"><span>Premises</span>
+				<div class="choices" data-radio="premises">
+					<label><input type="radio" name="premises" value="Owned">Owned</label>
+					<label><input type="radio" name="premises" value="Rented">Rented</label>
+				</div>
+			</div>
+			<label class="f"><span class="req">Business Role</span>
+				<select name="business_role"><option value="">Select…</option>
+					<option>Manufacturer / Brand</option><option>Authorized Distributor</option>
+					<option>System Integrator (SI)</option><option>ISP / Cable Operator</option>
+					<option>Dealer / Retailer</option><option>IT Company / Corporate</option>
+				</select></label>
+			<label class="f"><span class="req">Primary Product / Service</span>
+				<select name="primary_product"><option value="">Select…</option>
+					<option>Networking &amp; FTTH</option><option>CCTV &amp; Surveillance</option>
+					<option>ELV / Biometric / Access</option><option>IT Hardware &amp; AMC</option>
+				</select></label>
+			<div class="full choice-group"><span class="req">Account / Credit Mode</span>
+				<div class="choices" data-radio="account_mode">
+					<label><input type="radio" name="account_mode" value="Advance / Cash Account">Advance / Cash Account</label>
+					<label><input type="radio" name="account_mode" value="Credit Account">Credit Account (2 security cheques required)</label>
+				</div>
+			</div>
+			<label class="f credit-only"><span class="req">Credit Limit Requested (₹)</span><input type="tel" name="credit_limit_requested" inputmode="numeric"></label>
+			<label class="f credit-only"><span class="req">Credit Days Requested</span><input type="tel" name="credit_days_requested" inputmode="numeric" maxlength="3"></label>
+		</div>
+	</section>
+
+	<section class="card">
+		<h2><span class="num">3</span>Proprietor / Partners / Directors</h2>
+		<p class="hint" id="partnerHint">At least 2 partners / directors (1 for a proprietorship).</p>
+		<div id="partners"></div>
+		<button type="button" class="link-btn" id="addPartner">+ Add another person</button>
+	</section>
+
+	<section class="card">
+		<h2><span class="num">4</span>Banking Details &amp; Trade References</h2>
+		<div class="grid">
+			<label class="f full"><span class="req">Beneficiary / Account Name</span><input type="text" name="account_name"></label>
+			<label class="f full"><span class="req">Bank Name &amp; Branch</span><input type="text" name="bank_name"></label>
+			<label class="f"><span class="req">Account No.</span><input type="tel" name="account_no" inputmode="numeric" autocomplete="off"></label>
+			<label class="f"><span class="req">IFSC</span><input type="text" class="upper" name="ifsc" maxlength="11" autocomplete="off"></label>
+			<div class="full choice-group"><span class="req">Account Type</span>
+				<div class="choices" data-radio="account_type">
+					<label><input type="radio" name="account_type" value="Current">Current</label>
+					<label><input type="radio" name="account_type" value="CC">CC</label>
+					<label><input type="radio" name="account_type" value="OD">OD</label>
+				</div>
+			</div>
+			<label class="f"><span>Trade Reference 1 – Name</span><input type="text" name="trade_ref_1_name"></label>
+			<label class="f"><span>Trade Reference 1 – Mobile</span><input type="tel" name="trade_ref_1_mobile" inputmode="numeric"></label>
+			<label class="f"><span>Trade Reference 2 – Name</span><input type="text" name="trade_ref_2_name"></label>
+			<label class="f"><span>Trade Reference 2 – Mobile</span><input type="tel" name="trade_ref_2_mobile" inputmode="numeric"></label>
+		</div>
+	</section>
+
+	<section class="card credit-only">
+		<h2><span class="num">₹</span>Security Deposit Cheques</h2>
+		<p class="hint">For a credit account, give details of 2 undated security cheques in favour of "PRISM INFOCOM LLP". Hand over the original cheques with the signed undertaking to our office.</p>
+		<div id="cheques"></div>
+	</section>
+
+	<section class="card">
+		<h2><span class="num">5</span>KYC Documents</h2>
+		<p class="hint">Photo or PDF, up to 5 MB each. Self-attested copies.</p>
+		<div id="uploads"></div>
+	</section>
+
+	<section class="card">
+		<h2><span class="num">6</span>Declaration</h2>
+		<label class="declare"><input type="checkbox" name="declaration_accepted">
+			<span>I/We hereby affirm that all information supplied above is true and accurate to the best of my/our knowledge and belief. Notice will be given to Prism Infocom LLP in writing within ten (10) days of any change in GST, banking, or ownership status.</span></label>
+		<div class="grid">
+			<label class="f"><span class="req">Authorized Signatory Name</span><input type="text" name="signatory_name"></label>
+			<label class="f"><span class="req">Designation</span><input type="text" name="signatory_designation"></label>
+			<label class="f"><span class="req">Place</span><input type="text" name="declaration_place"></label>
+		</div>
+	</section>
+
+	<div id="errors" class="notice err hidden"></div>
+</form>
+
+<div class="bar" id="bar">
+	<div class="wrap">
+		<button type="button" class="btn primary" id="submitBtn">Submit Registration</button>
+		<div class="saved" id="saved">Your answers are saved on this phone until you submit.</div>
+	</div>
+</div>
+{% endif %}
+<footer>Your details are shared only with Prism Infocom LLP for account verification.</footer>
+</main>
+
+{% if valid %}
+<script>
+(function () {
+	const REG = {{ registration | safe }};
+	const API = "/api/method/sync.sync.doctype.customer_registration.customer_registration.";
+	const STORE = "creg_" + REG.key.slice(0, 12);
+	const form = document.getElementById("reg");
+	const $ = (s, el) => (el || document).querySelector(s);
+	const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+	const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+	// ---------- people & cheques ----------
+	function personHTML(i, p) {
+		p = p || {};
+		return `<div class="person" data-i="${i}">
+			<div class="person-head"><span>Person ${i + 1}</span>${i > 0 ? '<button type="button" class="link-btn danger" data-remove>Remove</button>' : ""}</div>
+			<div class="grid">
+				<label class="f"><span class="req">Full Name</span><input type="text" data-p="full_name" value="${esc(p.full_name)}"></label>
+				<label class="f"><span class="req">Designation</span><input type="text" data-p="designation" value="${esc(p.designation)}"></label>
+				<label class="f"><span class="req">Mobile</span><input type="tel" inputmode="numeric" data-p="mobile_no" value="${esc(p.mobile_no)}"></label>
+				<label class="f"><span class="req">PAN</span><input type="text" class="upper" maxlength="10" data-p="pan" value="${esc(p.pan)}"></label>
+				<label class="f full"><span class="req">Residential Address with Pincode</span><textarea data-p="address">${esc(p.address)}</textarea></label>
+			</div></div>`;
+	}
+	function renderPeople(list) {
+		const box = $("#partners");
+		if (list.length < 2) list = list.concat(Array(2 - list.length).fill({}));
+		box.innerHTML = list.map((p, i) => personHTML(i, p)).join("");
+	}
+	function readPeople() {
+		return $$("#partners .person").map((el) => {
+			const o = {};
+			$$("[data-p]", el).forEach((inp) => (o[inp.dataset.p] = inp.value.trim()));
+			return o;
+		});
+	}
+	function renderCheques(list) {
+		list = (list || []).concat([{}, {}]).slice(0, 2);
+		$("#cheques").innerHTML = list.map((c, i) => `<div class="person"><div class="person-head"><span>Cheque ${i + 1}</span></div><div class="grid">
+			<label class="f"><span class="req">Cheque Number</span><input type="tel" inputmode="numeric" data-c="cheque_no" value="${esc(c.cheque_no)}"></label>
+			<label class="f"><span class="req">Drawn on Bank</span><input type="text" data-c="bank_name" value="${esc(c.bank_name)}"></label>
+			<label class="f full"><span class="req">Branch &amp; City</span><input type="text" data-c="branch_city" value="${esc(c.branch_city)}"></label>
+		</div></div>`).join("");
+	}
+	function readCheques() {
+		return $$("#cheques .person").map((el) => {
+			const o = {};
+			$$("[data-c]", el).forEach((inp) => (o[inp.dataset.c] = inp.value.trim()));
+			return o;
+		});
+	}
+	$("#addPartner").addEventListener("click", () => {
+		const list = readPeople(); list.push({}); renderPeople(list); save();
+	});
+	$("#partners").addEventListener("click", (e) => {
+		if (!e.target.matches("[data-remove]")) return;
+		const i = +e.target.closest(".person").dataset.i;
+		const list = readPeople(); list.splice(i, 1); renderPeople(list); save();
+	});
+
+	// ---------- uploads ----------
+	const uploads = {};
+	function renderUploads() {
+		$("#uploads").innerHTML = Object.entries(REG.documents).map(([f, label]) => {
+			const have = REG.data.documents && REG.data.documents[f];
+			if (have) uploads[f] = true;
+			return `<div class="upload ${have ? "done" : ""}" data-f="${f}">
+				<div class="u-text"><div class="u-name req">${esc(label)}</div>
+				<div class="u-state">${have ? "✓ Uploaded" : "Not uploaded yet"}</div></div>
+				<input type="file" accept="image/*,application/pdf" class="hidden">
+				<button type="button" class="btn">${have ? "Change" : "Upload"}</button></div>`;
+		}).join("");
+		$$("#uploads .upload").forEach((row) => {
+			const input = $("input", row);
+			$("button", row).addEventListener("click", () => input.click());
+			input.addEventListener("change", () => input.files[0] && uploadFile(row, input.files[0]));
+		});
+	}
+	function shrinkImage(file) {
+		// Phone photos are large: resize to max 1800px JPEG before upload.
+		return new Promise((resolve) => {
+			if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900 * 1024) return resolve(file);
+			const img = new Image();
+			img.onload = () => {
+				const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
+				const c = document.createElement("canvas");
+				c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+				c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+				c.toBlob((b) => resolve(b ? new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file), "image/jpeg", 0.82);
+				URL.revokeObjectURL(img.src);
+			};
+			img.onerror = () => resolve(file);
+			img.src = URL.createObjectURL(file);
+		});
+	}
+	function toBase64(file) {
+		return new Promise((resolve, reject) => {
+			const r = new FileReader();
+			r.onload = () => resolve(String(r.result).split(",")[1]);
+			r.onerror = reject;
+			r.readAsDataURL(file);
+		});
+	}
+	async function uploadFile(row, file) {
+		const state = $(".u-state", row), btn = $("button", row);
+		row.classList.remove("done", "failed");
+		btn.disabled = true; state.textContent = "Uploading…";
+		try {
+			const small = await shrinkImage(file);
+			if (small.size > 5 * 1024 * 1024) throw new Error("File is larger than 5 MB. Please choose a smaller file.");
+			let name = small.name || "document";
+			if (!/\.(pdf|jpe?g|png|webp)$/i.test(name)) name += small.type === "application/pdf" ? ".pdf" : ".jpg";
+			const res = await call("upload_document", { key: REG.key, fieldname: row.dataset.f, filename: name, filedata: await toBase64(small) });
+			uploads[row.dataset.f] = true;
+			row.classList.add("done"); state.textContent = "✓ " + (res.file_name || name); btn.textContent = "Change";
+		} catch (err) {
+			row.classList.add("failed"); state.textContent = err.message;
+		}
+		btn.disabled = false;
+	}
+
+	// ---------- server ----------
+	async function call(method, body) {
+		let resp, data = {};
+		try {
+			resp = await fetch(API + method, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Accept: "application/json" },
+				body: JSON.stringify(body),
+			});
+			data = await resp.json().catch(() => ({}));
+		} catch (e) {
+			throw new Error("No internet connection. Please try again.");
+		}
+		if (resp.ok) return data.message || {};
+		let msgs = [];
+		try { msgs = JSON.parse(data._server_messages || "[]").map((m) => JSON.parse(m).message); } catch (e) {}
+		if (resp.status === 429) msgs = ["Too many attempts. Please wait a while and try again."];
+		const text = msgs.join("<br>") || data.exception || "Something went wrong. Please try again.";
+		const plain = new DOMParser().parseFromString(text.replace(/<br\s*\/?>/g, "\n"), "text/html").body.textContent;
+		const err = new Error(plain);
+		err.lines = err.message.split("\n").filter(Boolean);
+		throw err;
+	}
+
+	// ---------- form data ----------
+	function collect() {
+		const d = {};
+		$$("input[name], textarea[name], select[name]", form).forEach((el) => {
+			if (el.type === "radio") { if (el.checked) d[el.name] = el.value; else if (!(el.name in d)) d[el.name] = ""; }
+			else if (el.type === "checkbox") d[el.name] = el.checked ? 1 : 0;
+			else d[el.name] = el.value.trim();
+		});
+		d.partners = readPeople();
+		d.cheques = readCheques();
+		return d;
+	}
+	function fill(d) {
+		Object.entries(d || {}).forEach(([k, v]) => {
+			if (v == null || typeof v === "object") return;
+			$$(`[name="${k}"]`, form).forEach((el) => {
+				if (el.type === "radio") el.checked = el.value === v;
+				else if (el.type === "checkbox") el.checked = !!v;
+				else if (v !== "" && v !== 0) el.value = v;
+			});
+		});
+	}
+	function toggleCredit() {
+		const credit = (form.querySelector('[name="account_mode"]:checked') || {}).value === "Credit Account";
+		$$(".credit-only").forEach((el) => el.classList.toggle("hidden", !credit));
+		const prop = (form.querySelector('[name="legal_structure"]:checked') || {}).value === "Proprietorship";
+		$("#partnerHint").textContent = prop ? "Proprietor details (add partners if any)." : "At least 2 partners / directors.";
+	}
+	let timer;
+	function save() {
+		clearTimeout(timer);
+		timer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(collect())); } catch (e) {} }, 300);
+	}
+
+	// ---------- initial state ----------
+	let saved = null;
+	try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
+	const start = Object.assign({}, REG.data, saved || {});
+	fill(start);
+	renderPeople((start.partners || []).length ? start.partners : []);
+	renderCheques(start.cheques);
+	renderUploads();
+	toggleCredit();
+	if (REG.data.status === "Sent Back" && REG.data.review_remarks) {
+		const n = $("#sentBack");
+		n.innerHTML = "<b>Please correct and resubmit:</b><br>" + esc(REG.data.review_remarks);
+		n.classList.remove("hidden");
+	}
+	form.addEventListener("input", (e) => { e.target.classList.remove("bad"); save(); });
+	form.addEventListener("change", () => { toggleCredit(); save(); });
+
+	// ---------- quick checks before sending ----------
+	const RX = {
+		gstin: /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, pan: /^[A-Z]{5}\d{4}[A-Z]$/,
+		ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/, pincode: /^\d{6}$/,
+	};
+	function check(d) {
+		const errs = [];
+		const mark = (name, msg) => { $$(`[name="${name}"]`, form).forEach((el) => el.classList.add("bad")); errs.push(msg); };
+		$$("label.f > span.req", form).forEach((s) => {
+			const el = s.parentElement.querySelector("[name]");
+			if (el && !el.closest(".hidden") && !el.value.trim()) mark(el.name, s.textContent + " is required.");
+		});
+		$$(".choice-group > span.req", form).forEach((s) => {
+			const g = s.parentElement.querySelector("[data-radio]");
+			if (g && !g.closest(".hidden") && !d[g.dataset.radio]) errs.push(s.textContent + " – please choose one.");
+		});
+		const up = (k) => (d[k] || "").toUpperCase();
+		if (d.gstin && !RX.gstin.test(up("gstin"))) mark("gstin", "GSTIN is not valid.");
+		if (d.pan && !RX.pan.test(up("pan"))) mark("pan", "PAN is not valid.");
+		if (RX.gstin.test(up("gstin")) && RX.pan.test(up("pan")) && up("gstin").slice(2, 12) !== up("pan")) mark("pan", "PAN does not match the GSTIN.");
+		if (d.ifsc && !RX.ifsc.test(up("ifsc"))) mark("ifsc", "IFSC is not valid (example: HDFC0001234).");
+		if (d.pincode && !RX.pincode.test(d.pincode)) mark("pincode", "Pincode must be 6 digits.");
+		const mob = (d.mobile_no || "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+		if (d.mobile_no && mob.length !== 10) mark("mobile_no", "Mobile number must be 10 digits.");
+		const need = d.legal_structure === "Proprietorship" ? 1 : 2;
+		const people = d.partners.filter((p) => p.full_name);
+		if (people.length < need) errs.push(`Give details of at least ${need} proprietor / partner / director.`);
+		$$("#partners .person").forEach((el, i) => {
+			const p = d.partners[i];
+			if (!p.full_name && i >= need) return;
+			$$("[data-p]", el).forEach((inp) => { if (!inp.value.trim()) inp.classList.add("bad"); });
+			if (["full_name", "designation", "mobile_no", "pan", "address"].some((k) => !p[k])) errs.push(`Person ${i + 1}: please fill all fields.`);
+			else if (!RX.pan.test(p.pan.toUpperCase())) { $('[data-p="pan"]', el).classList.add("bad"); errs.push(`Person ${i + 1}: PAN is not valid.`); }
+		});
+		if (d.account_mode === "Credit Account") {
+			$$("#cheques [data-c]").forEach((inp) => { if (!inp.value.trim()) inp.classList.add("bad"); });
+			if (d.cheques.some((c) => !c.cheque_no || !c.bank_name || !c.branch_city)) errs.push("Fill both security cheque details.");
+		}
+		Object.entries(REG.documents).forEach(([f, label]) => { if (!uploads[f]) errs.push("Please upload: " + label + "."); });
+		if (!d.declaration_accepted) errs.push("Please tick the declaration.");
+		return errs;
+	}
+	function showErrors(list) {
+		const box = $("#errors");
+		box.innerHTML = "<b>Please check the form:</b><ul>" + list.map((m) => "<li>" + esc(m) + "</li>").join("") + "</ul>";
+		box.classList.remove("hidden");
+		const first = form.querySelector(".bad");
+		(first || box).scrollIntoView({ behavior: "smooth", block: "center" });
+	}
+
+	$("#submitBtn").addEventListener("click", async () => {
+		$$(".bad", form).forEach((el) => el.classList.remove("bad"));
+		$("#errors").classList.add("hidden");
+		const d = collect();
+		const errs = check(d);
+		if (errs.length) return showErrors(errs);
+		const btn = $("#submitBtn");
+		btn.disabled = true; btn.textContent = "Submitting…";
+		try {
+			await call("submit_registration", { key: REG.key, data: JSON.stringify(d) });
+			try { localStorage.removeItem(STORE); } catch (e) {}
+			form.classList.add("hidden"); $("#bar").classList.add("hidden");
+			$("#done").classList.remove("hidden");
+			window.scrollTo(0, 0);
+		} catch (err) {
+			showErrors(err.lines || [err.message]);
+			btn.disabled = false; btn.textContent = "Submit Registration";
+		}
+	});
+})();
+</script>
+{% endif %}
+</body>
+</html>

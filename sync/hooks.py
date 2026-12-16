@@ -37,17 +37,10 @@ doctype_js = {
     "Stock Entry": "js/stock_entry.js",
     "Sales Invoice": "js/sales_invoice.js",
     "Payment Entry": "js/payment_entry.js",
-    "Process Statement Of Accounts": "js/process_statement_of_accounts.js",
-    "Daily Digest Setting": "js/daily_digest_setting.js"
+    "Process Statement Of Accounts": "js/process_statement_of_accounts.js"
 }
 
-scheduler_events = {
-    "cron": {
-        "0 8 * * *": [
-            "sync.daily_digest.scheduler.send_daily_digest"
-        ]
-    }
-}
+# Daily Digest (settings, scheduler, email templates) moved to the separate `daily_digest` app.
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
@@ -166,7 +159,6 @@ doc_events = {
         "on_submit": "sync.payment_entry.send_whatsapp_on_payment_submit"
     }
 }
-
 
 # scheduler_events = {
 #     "daily": [
