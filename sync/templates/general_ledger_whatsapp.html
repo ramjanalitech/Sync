@@ -1,0 +1,117 @@
+{#- Jinja copy of ERPNext's General Ledger print layout
+    (erpnext/accounts/report/general_ledger/general_ledger.html), so the WhatsApp
+    PDF looks like the report's own Print / PDF. -#}
+{%- set currency = filters.presentation_currency -%}
+<style type="text/css">
+	body, html {
+		margin-top: 10px;
+		padding: 0;
+		width: 100%;
+		height: auto;
+		font-family: Inter, sans-serif;
+		font-size: 14px;
+		line-height: 21px;
+		color: #171717;
+	}
+	.title-letter-spacing { font-size: 15px; font-weight: 600; color: #171717; }
+	.report-table table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+	.report-table thead th {
+		background: #f8f8f8; text-align: center; font-size: 14px; font-weight: 500; color: #7c7c7c;
+		border-top: 1px solid #ededed; border-bottom: 1px solid #ededed; padding: 6px 8px;
+	}
+	.report-table tbody td {
+		padding: 6px 8px; border-top: 1px solid #ededed; border-bottom: 1px solid #ededed;
+		vertical-align: top; word-wrap: break-word; font-size: 14px;
+	}
+	.report-table thead th:first-child { border-left: 1px solid #ededed; }
+	.report-table thead th:last-child { border-right: 1px solid #ededed; }
+	.report-table tbody tr:last-child td { border-bottom: none; }
+	.date-col { white-space: nowrap; }
+	.text-center { text-align: center; }
+	.text-left { text-align: left; }
+	.text-right { text-align: right; font-variant-numeric: tabular-nums; }
+	.text-bold { font-weight: 700; }
+	.report-meta { margin: 10px 0 14px; padding: 8px 10px; color: #171717; font-size: 14px; width: 100%; }
+	.report-meta td { padding: 0; vertical-align: top; }
+	.report-meta strong { color: #7c7c7c; font-weight: 500; }
+	thead { display: table-header-group; }
+	tr { page-break-inside: avoid; }
+</style>
+
+{% if letter_head and letter_head.content %}<div class="letter-head">{{ letter_head.content }}</div>{% endif %}
+
+<br>
+<div>
+	<div class="text-center" style="margin-bottom: 12px;">
+		<div class="title-letter-spacing">{{ _("Statement Of Accounts") }}</div>
+	</div>
+
+	<table class="report-meta">
+		<tr>
+			<td class="text-left">
+				<strong>{{ _("Customer") }}:</strong> {{ (filters.party or []) | join(", ") }}
+			</td>
+			<td class="text-right">
+				<strong>{{ _("Statement Period") }}:</strong>
+				{{ _("{0} to {1}").format(frappe.utils.formatdate(filters.from_date), frappe.utils.formatdate(filters.to_date)) }}
+			</td>
+		</tr>
+	</table>
+
+	<div class="report-table">
+		<table>
+			<thead>
+				<tr>
+					<th style="width: 8em; text-align: left;">{{ _("Date") }}</th>
+					<th style="text-align: left;">{{ _("Voucher Details") }}</th>
+					{% if filters.show_remarks %}<th style="text-align: left;">{{ _("Remarks") }}</th>{% endif %}
+					<th style="width: 10em; text-align: right;">{{ _("Debit") }}</th>
+					<th style="width: 10em; text-align: right;">{{ _("Credit") }}</th>
+					<th style="width: 10em; text-align: right;">{{ _("Balance") }}</th>
+				</tr>
+			</thead>
+			<tbody>
+			{% for row in data %}
+				{%- set is_entry = row.posting_date -%}
+				{%- set is_last = loop.last -%}
+				{%- set is_second_last = loop.revindex == 2 -%}
+				<tr>
+					<td class="text-left date-col">
+						{% if is_entry %}{{ frappe.utils.formatdate(row.posting_date) }}
+						{% elif loop.first %}{{ frappe.utils.formatdate(filters.from_date) }}{% endif %}
+					</td>
+					<td class="{% if not is_entry %}text-left text-bold{% endif %}">
+						{% if is_entry %}
+							{{ row.voucher_type }} {{ row.voucher_no }}
+							{% if row.bill_no %}<div style="margin-top: 2px;">{{ _("Supplier Invoice No") }}: {{ row.bill_no }}</div>{% endif %}
+						{% elif is_second_last %}{{ _("Total") }}
+						{% elif is_last %}{{ _("Closing [Opening + Total] ") }}
+						{% else %}{{ row.account or "&nbsp;" }}{% endif %}
+					</td>
+					{% if filters.show_remarks %}
+					<td class="text-left">
+						{% if is_entry and row.remarks and row.remarks != "No Remarks" %}{{ row.remarks }}{% endif %}
+					</td>
+					{% endif %}
+					<td class="text-right">
+						{% if is_entry %}{% if row.debit %}{{ frappe.utils.fmt_money(row.debit, currency=currency) }}{% endif %}
+						{% elif not loop.first and not is_last and row.account %}{{ frappe.utils.fmt_money(row.debit, currency=currency) }}{% endif %}
+					</td>
+					<td class="text-right">
+						{% if is_entry %}{% if row.credit %}{{ frappe.utils.fmt_money(row.credit, currency=currency) }}{% endif %}
+						{% elif not loop.first and not is_last and row.account %}{{ frappe.utils.fmt_money(row.credit, currency=currency) }}{% endif %}
+					</td>
+					<td class="text-right {% if is_last %}text-bold{% endif %}">
+						{{ frappe.utils.fmt_money(row.balance, currency=currency) }}
+						{%- if is_last %}{% if row.balance < 0 %} Cr{% elif row.balance > 0 %} Dr{% endif %}{% endif %}
+					</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+	</div>
+
+	<p class="text-right">{{ _("Printed on {0}").format(frappe.utils.format_datetime(frappe.utils.now_datetime())) }}</p>
+</div>
+
+{% if letter_head and letter_head.footer %}<div class="letter-head-footer">{{ letter_head.footer }}</div>{% endif %}
