@@ -19,7 +19,7 @@ MOP_OTP_MOBILE = "8423594555"
 # WhatsApp template for the OTP, sent through the WhatsApp provider
 # (API Key and URL come from the Configuration doctype).
 # Template text: *[{{1}}]* is your verification code. For your security, do not share this code.
-MOP_OTP_TEMPLATE = "auth1"
+MOP_OTP_TEMPLATE = "authencation1"
 
 
 # ============================================================
