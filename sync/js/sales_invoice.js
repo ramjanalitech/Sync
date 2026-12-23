@@ -109,83 +109,110 @@ function calculate_margin_total(frm) {
     }
 }
   
-// OTP when Customer is overdue 
+// OTP when Customer is overdue
+// The server makes the same check on save (sync.sales_invoice.validate_overdue).
 
 frappe.ui.form.on('Sales Invoice', {
-    validate: function(frm) {
+    validate: async function(frm) {
         if (!frm.doc.customer) return;
 
-        // If already bypassed, allow save
-        if (frm.doc.by_pass) {
-            return;
+        const customer = frm.doc.customer;
+        let approved = false;
+
+        // Any error below leaves approved = false, so the save is stopped.
+        try {
+            const r = await frappe.call({
+                method: "sync.sales_invoice.check_overdue_approval",
+                args: {
+                    customer: customer,
+                    name: frm.is_new() ? null : frm.doc.name
+                }
+            });
+            const check = r.message || {};
+
+            if (check.required === false) return;
+
+            approved = check.approved || await show_overdue_otp_dialog(customer, check.invoices || []);
+        } catch (e) {
+            console.error(e);
         }
 
-        frappe.call({
-            method: "frappe.client.get_list",
-            args: {
-                doctype: "Sales Invoice",
-                filters: {
-                    customer: frm.doc.customer,
-                    docstatus: 1,
-                    status: "Overdue"
-                },
-                fields: ["name"]
-            },
-            async: false,
-            callback: function(r) {
-                if (r.message && r.message.length > 0) {
-                    // Overdue found → send OTP
-                    frappe.call({
-                        method: "sync.sales_invoice.send_overdue_otp",
-                        args: { customer: frm.doc.customer },
-                        async: false,
-                        callback: function(res) {
-                            if (res.message && res.message.success) {
-                                frappe.prompt(
-                                    [
-                                        {
-                                            label: 'Enter OTP Wich iS sent on 9890472868',
-                                            fieldname: 'otp',
-                                            fieldtype: 'Data',
-                                            reqd: true
-                                        }
-                                    ],
-                                    function(values) {
-                                        frappe.call({
-                                            method: "sync.sales_invoice.verify_overdue_otp",
-                                            args: {
-                                                customer: frm.doc.customer,
-                                                otp: values.otp
-                                            },
-                                            async: false,
-                                            callback: function(vr) {
-                                                if (vr.message && vr.message.verified) {
-                                                    frm.set_value("by_pass", 1);
-                                                    frappe.msgprint("✅ OTP Verified. Please try saving again.");
-                                                    frappe.validated = false; // block current save
-                                                } else {
-                                                    frappe.msgprint("❌ Invalid OTP. Cannot save.");
-                                                    frappe.validated = false;
-                                                }
-                                            }
-                                        });
-                                    },
-                                    'OTP Verification',
-                                    'Verify'
-                                );
+        if (approved) {
+            await frm.set_value("by_pass", 1);
+        } else {
+            frappe.validated = false;
+            // Stops the MOP check from also asking for an OTP.
+            throw new Error("Overdue OTP not verified");
+        }
+    }
+});
 
-                                frappe.validated = false; // block first save until OTP handled
-                            } else {
-                                frappe.msgprint("❌ Failed to send OTP. Cannot save.");
-                                frappe.validated = false;
-                            }
-                        }
+async function show_overdue_otp_dialog(customer, invoices) {
+    const r = await frappe.call({
+        method: "sync.sales_invoice.send_overdue_otp",
+        args: { customer: customer },
+        freeze: true,
+        freeze_message: __("Sending OTP...")
+    });
+    const sent = r.message || {};
+
+    if (!sent.success) {
+        frappe.msgprint({
+            title: __("OTP Sending Failed"),
+            message: frappe.utils.escape_html(sent.message || __("Unable to send OTP.")),
+            indicator: "red"
+        });
+        return false;
+    }
+
+    return new Promise((resolve) => {
+        let verified = false;
+        const shown = invoices.slice(0, 5).map((d) => frappe.utils.escape_html(d)).join(", ");
+        const more = invoices.length > 5 ? __(" and {0} more", [invoices.length - 5]) : "";
+
+        const d = new frappe.ui.Dialog({
+            title: __("Overdue Customer - OTP Verification"),
+            fields: [
+                {
+                    fieldname: "info",
+                    fieldtype: "HTML",
+                    options: `<div class="alert alert-warning">${__("Overdue invoices")}: ${shown}${more}</div>`
+                },
+                {
+                    fieldname: "otp",
+                    fieldtype: "Data",
+                    label: __("Enter OTP sent to {0}", [sent.mobile]),
+                    description: __("OTP is valid for 5 minutes."),
+                    reqd: 1
+                }
+            ],
+            primary_action_label: __("Verify"),
+            primary_action: async function(values) {
+                const vr = await frappe.call({
+                    method: "sync.sales_invoice.verify_overdue_otp",
+                    args: { customer: customer, otp: values.otp }
+                });
+                const result = vr.message || {};
+
+                if (result.verified) {
+                    verified = true;
+                    d.hide();
+                    frappe.show_alert({ message: __("OTP verified"), indicator: "green" });
+                } else {
+                    frappe.msgprint({
+                        title: __("OTP Verification Failed"),
+                        message: result.message || __("Invalid OTP."),
+                        indicator: "red"
                     });
                 }
             }
         });
-    }
-});
+
+        // Runs on verify, close and Escape, so the save never stays waiting.
+        d.onhide = () => resolve(verified);
+        d.show();
+    });
+}
 
 // New-1
 

@@ -151,7 +151,10 @@ doc_events = {
     },
 
     "Sales Invoice": {
-        "validate": "sync.sales_invoice.validate_mop",
+        "validate": [
+            "sync.sales_invoice.validate_overdue",
+            "sync.sales_invoice.validate_mop"
+        ],
         "on_submit": "sync.whatsapp.generate_pdf_and_send_whatsapp_on_submit"
     },
 

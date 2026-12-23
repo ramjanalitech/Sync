@@ -1,10 +1,11 @@
 import frappe
-import random
-import requests
+import secrets
 from sync.mop_otp import (
+    MOP_OTP_MOBILE,
     get_mop_items,
     is_mop_approval_valid,
     is_mop_otp_enabled,
+    send_mop_sms,
 )
 
 @frappe.whitelist()
@@ -31,77 +32,142 @@ def get_last_rates(customer, item_code):
         "purchase_rate": purchase_rate[0].rate if purchase_rate else None
     }
 
-## New Code 
+# ============================================================
+# OVERDUE CUSTOMER OTP
+#
+# A customer with an overdue invoice needs an OTP before a new Sales Invoice
+# can be saved. The result is kept in the "By Pass" field, which only the
+# server decides (see validate_overdue).
+# ============================================================
+
+OVERDUE_OTP_EXPIRY = 300  # 5 minutes
+OVERDUE_OTP_MAX_ATTEMPTS = 5
+
+
+def _overdue_key(kind, customer):
+    return f"overdue_{kind}:{frappe.session.user}:{customer}"
+
+
+def get_overdue_invoices(customer, exclude=None):
+    """Submitted, unpaid invoices of the customer that are past their due date."""
+    si = frappe.qb.DocType("Sales Invoice")
+    query = (
+        frappe.qb.from_(si)
+        .select(si.name)
+        .where(si.customer == customer)
+        .where(si.docstatus == 1)
+        .where(si.outstanding_amount > 0)
+        # The status is only refreshed once a day, so the due date is checked too.
+        .where((si.status == "Overdue") | (si.due_date < frappe.utils.nowdate()))
+        .orderby(si.due_date)
+    )
+    if exclude:
+        query = query.where(si.name != exclude)
+    return query.run(pluck=True)
+
+
+def is_overdue_already_approved(name, customer):
+    """True when the saved invoice was approved earlier for this same customer."""
+    if not name:
+        return False
+    saved = frappe.db.get_value("Sales Invoice", name, ["customer", "by_pass"], as_dict=True)
+    return bool(saved and saved.by_pass and saved.customer == customer)
+
+
+def _check_invoice_permission():
+    if not (
+        frappe.has_permission("Sales Invoice", "create")
+        or frappe.has_permission("Sales Invoice", "write")
+    ):
+        frappe.throw("Not permitted.", frappe.PermissionError)
+
+
+@frappe.whitelist()
+def check_overdue_approval(customer, name=None):
+    _check_invoice_permission()
+
+    invoices = get_overdue_invoices(customer, exclude=name)
+    approved = (
+        not invoices
+        or is_overdue_already_approved(name, customer)
+        or bool(frappe.cache().get_value(_overdue_key("approval", customer)))
+    )
+    return {"required": bool(invoices), "approved": approved, "invoices": invoices}
+
 
 @frappe.whitelist()
 def send_overdue_otp(customer):
-    phone = "8423594555"  # Must include country code if required by API
+    _check_invoice_permission()
 
-    # phone = "7977185868"
-    if not phone:
-        return {"success": False, "error": "No phone number found"}
+    otp = str(secrets.randbelow(900000) + 100000)
+    otp_key = _overdue_key("otp", customer)
 
-    otp = str(random.randint(100000, 999999))
-    # frappe.msgprint(f"Generated OTP: {otp}")
+    frappe.cache().delete_value(_overdue_key("attempts", customer))
+    frappe.cache().set_value(otp_key, otp, expires_in_sec=OVERDUE_OTP_EXPIRY)
 
-    customer_name = frappe.db.get_value("Customer", customer, "customer_name")
-    # Store OTP in cache for 5 minutes
-    frappe.cache().set_value(f"overdue_otp_{customer}", otp, expires_in_sec=300)
+    # Same WhatsApp provider, template and mobile number as the MOP OTP.
+    result = send_mop_sms(otp)
 
-    # Send OTP
-    # return send_whatsapp_message(phone, otp)
-    return send_whatsapp_message(phone, otp, customer_name)
+    if not result.get("success"):
+        frappe.cache().delete_value(otp_key)
+        return {"success": False, "message": result.get("error") or "Unable to send OTP."}
+
+    return {"success": True, "mobile": MOP_OTP_MOBILE}
 
 
 @frappe.whitelist()
 def verify_overdue_otp(customer, otp):
-    cached_otp = frappe.cache().get_value(f"overdue_otp_{customer}")
-    if cached_otp and cached_otp == otp:
-        frappe.cache().delete_value(f"overdue_otp_{customer}")
-        return {"verified": True}
-    return {"verified": False}
+    _check_invoice_permission()
+
+    cache = frappe.cache()
+    otp_key = _overdue_key("otp", customer)
+    attempts_key = _overdue_key("attempts", customer)
+
+    cached_otp = cache.get_value(otp_key)
+    if not cached_otp:
+        return {"verified": False, "message": "OTP expired or not found. Please save again to get a new OTP."}
+
+    if str(cached_otp) != str(otp or "").strip():
+        attempts = frappe.utils.cint(cache.get_value(attempts_key)) + 1
+        if attempts >= OVERDUE_OTP_MAX_ATTEMPTS:
+            cache.delete_value(otp_key)
+            cache.delete_value(attempts_key)
+            return {"verified": False, "message": "Too many wrong attempts. Please save again to get a new OTP."}
+        cache.set_value(attempts_key, attempts, expires_in_sec=OVERDUE_OTP_EXPIRY)
+        return {"verified": False, "message": "Invalid OTP."}
+
+    cache.delete_value(otp_key)
+    cache.delete_value(attempts_key)
+    cache.set_value(_overdue_key("approval", customer), 1, expires_in_sec=OVERDUE_OTP_EXPIRY)
+    return {"verified": True}
 
 
-@frappe.whitelist()
-# def send_whatsapp_message(receiver_mobile_no, otp):
-def send_whatsapp_message(receiver_mobile_no, otp, customer_name=None):
-    # # url = "https://wbcapi.messagerider.com/MessageRider/SendMsg"
-    # config = frappe.get_doc("Configuration")
-    # url1 = config.url
-    # frappe.msgprint(f"Generated OTP: {url1}")
-    # url = "https://wbcapi.messagerider.com/MessageRider/SendMsg"
+def validate_overdue(doc, method=None):
+    """Server-side overdue check. The By Pass value sent by the browser is not trusted."""
+    if not doc.customer or not doc.meta.has_field("by_pass"):
+        return
 
-    config = frappe.get_doc("Configuration")
-    url = config.url
+    if is_overdue_already_approved(None if doc.is_new() else doc.name, doc.customer):
+        doc.by_pass = 1
+        return
 
-    if not url:
-        frappe.throw("Please configure API URL in Configuration.")
+    doc.by_pass = 0
 
-    frappe.msgprint(f"API URL: {url}")
-    
-    # message = f" <b>{customer_name}<b>, Your verification OTP is {otp}" if customer_name else f"Your verification OTP is {otp}"
-    
-    message = f"Customer Name : {customer_name}, Your verification OTP is {otp}" if customer_name else f"Your verification OTP is {otp}"
-    params = {
-        "authtoken": "0000146",
-        "password": "Prism@2025",
-        # "message": f"Your verification OTP is {otp}",
-        "message": message,
-        "receiverMobileNo": receiver_mobile_no
-    }
-    
-    try:
-        response = requests.get(url, params=params, timeout=10)
-        
-        if response.status_code == 200:
-            return {
-                "success": True,
-                "response": response.text
-            }
-        else:
-            frappe.throw(f"Error from API: {response.status_code} - {response.text}")
-    except Exception as e:
-        frappe.throw(f"API Request Failed: {str(e)}")
+    if not get_overdue_invoices(doc.customer, exclude=doc.name):
+        return
+
+    approval_key = _overdue_key("approval", doc.customer)
+    if not frappe.cache().get_value(approval_key):
+        frappe.throw(
+            f"Customer {frappe.bold(frappe.utils.escape_html(doc.customer_name or doc.customer))} "
+            "has overdue invoices. OTP verification is required to save this Sales Invoice.",
+            title="OTP Required",
+        )
+
+    doc.by_pass = 1
+    # One OTP approves one invoice. Used up only once the invoice is really saved.
+    frappe.db.after_commit.add(lambda: frappe.cache().delete_value(approval_key))
+
 
 def validate_mop(doc, method=None):
     """
