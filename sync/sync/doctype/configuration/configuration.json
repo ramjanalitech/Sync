@@ -11,6 +11,7 @@
   "payment_entry",
   "column_break_kwbl",
   "mop_otp",
+  "overdue_invoice_otp",
   "column_break_fawl",
   "sales_invoice"
  ],
@@ -32,6 +33,13 @@
    "fieldname": "mop_otp",
    "fieldtype": "Check",
    "label": "MOP OTP"
+  },
+  {
+   "default": "0",
+   "description": "If ticked, customers with overdue invoices need an OTP before a Sales Invoice can be saved. If not ticked, invoices save normally.",
+   "fieldname": "overdue_invoice_otp",
+   "fieldtype": "Check",
+   "label": "Overdue Invoice OTP"
   },
   {
    "fieldname": "section_break_adzg",
@@ -64,7 +72,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-08 07:35:39.519677",
+ "modified": "2026-12-25 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Sync",
  "name": "Configuration",

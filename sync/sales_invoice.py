@@ -44,6 +44,11 @@ OVERDUE_OTP_EXPIRY = 300  # 5 minutes
 OVERDUE_OTP_MAX_ATTEMPTS = 5
 
 
+def is_overdue_otp_enabled():
+    """Configuration > Overdue Invoice OTP. Unticked = no overdue check at all."""
+    return bool(frappe.utils.cint(frappe.db.get_single_value("Configuration", "overdue_invoice_otp")))
+
+
 def _overdue_key(kind, customer):
     return f"overdue_{kind}:{frappe.session.user}:{customer}"
 
@@ -86,13 +91,16 @@ def _check_invoice_permission():
 def check_overdue_approval(customer, name=None):
     _check_invoice_permission()
 
+    if not is_overdue_otp_enabled():
+        return {"enabled": False, "required": False, "approved": True, "invoices": []}
+
     invoices = get_overdue_invoices(customer, exclude=name)
     approved = (
         not invoices
         or is_overdue_already_approved(name, customer)
         or bool(frappe.cache().get_value(_overdue_key("approval", customer)))
     )
-    return {"required": bool(invoices), "approved": approved, "invoices": invoices}
+    return {"enabled": True, "required": bool(invoices), "approved": approved, "invoices": invoices}
 
 
 @frappe.whitelist()
@@ -152,6 +160,9 @@ def validate_overdue(doc, method=None):
         return
 
     doc.by_pass = 0
+
+    if not is_overdue_otp_enabled():
+        return
 
     if not get_overdue_invoices(doc.customer, exclude=doc.name):
         return

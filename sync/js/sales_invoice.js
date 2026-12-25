@@ -130,6 +130,13 @@ frappe.ui.form.on('Sales Invoice', {
             });
             const check = r.message || {};
 
+            if (check.enabled === false) {
+                // Overdue Invoice OTP is off in Configuration. By Pass is ticked on the form
+                // only, for site scripts that look at it; the server does not keep it.
+                frm.doc.by_pass = 1;
+                return;
+            }
+
             if (check.required === false) return;
 
             approved = check.approved || await show_overdue_otp_dialog(customer, check.invoices || []);
