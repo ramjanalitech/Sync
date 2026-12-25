@@ -35,6 +35,8 @@
 	{
 		"doctype":"Custom Field",
 		"dt":"Sales Invoice",
+		"read_only": 1,
+		"no_copy": 1,
 		"fieldname":"by_pass",
 		"name":"By Pass",
 		"module":"sync",
